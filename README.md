@@ -2,7 +2,7 @@
 
 Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean everyday-life, salary, tax, benefit, and car-tax tools for AI assistants.
 
-- Version: 0.3.0 (v0.3.0)
+- Version: 0.3.1 (v0.3.1)
 - Remote MCP endpoint: https://korea-tools.tlschs10038.workers.dev/mcp
 - Transport: Remote MCP over HTTPS (Streamable HTTP)
 - MCP Registry: `io.github.tlschs10038/korea-tools`
@@ -21,7 +21,7 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 
 ## Endpoint
 
-- Version: 0.3.0
+- Version: 0.3.1
 - Endpoint: https://korea-tools.tlschs10038.workers.dev/mcp
 
 The server is hosted on Cloudflare Workers and is accessible as a remote MCP server over HTTPS. No local installation is required for clients that support remote MCP servers.
