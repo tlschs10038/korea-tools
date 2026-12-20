@@ -1,17 +1,17 @@
 # Korea Tools
 
-Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean deadline, net salary, income tax, benefit-matching, car/housing tax, unemployment benefit, minimum wage, holiday, and VAT tools for AI assistants.
+Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean deadline, net salary, income tax, benefit-matching, car/housing tax, unemployment benefit, minimum wage, severance pay, annual leave, holiday, and VAT tools for AI assistants.
 
-- Version: 0.5.0 (12 tools)
+- Version: 0.6.0 (14 tools)
 - Remote MCP endpoint: https://korea-tools.tlschs10038.workers.dev/mcp
 - Transport: Streamable HTTP (stateless JSON-RPC 2.0)
 - Auth: none — free, no sign-up
 - MCP Registry: `io.github.tlschs10038/korea-tools`
-- Data source: https://tlschs10038.github.io/ (deadline feed last verified: 2026-12-18)
+- Data source: https://tlschs10038.github.io/ (deadline feed last verified: 2026-12-20)
 - License: [MIT](LICENSE)
 - Repository: https://github.com/tlschs10038/korea-tools
 
-## Tools (12)
+## Tools (14)
 
 | Tool | Description |
 | --- | --- |
@@ -27,6 +27,8 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 | `korea_acquisition_tax` | Estimate Korean housing acquisition tax (주택 취득세) for an individual purchase: 1–3% basic rate formula, 8%/12% multi-home heavy rates, local education tax, and rural special tax over 85 m². |
 | `korea_unemployment` | Estimate 2026 Korean unemployment benefit (실업급여 구직급여): daily amount with cap/floor, benefit days by age and insured years, and total. Eligibility itself is not judged. |
 | `korea_minimum_wage` | Korean minimum wage for 2026 (10,320 KRW) and 2027 (10,700 KRW) and weekly holiday pay (최저임금·주휴수당) with monthly conversion. |
+| `korea_severance` | Estimate Korean statutory severance pay (퇴직금) and retirement income tax (퇴직소득세, net after tax) from hire date, last working day, and monthly salary. |
+| `korea_annual_leave` | Calculate Korean statutory annual leave days (연차, 근로기준법 제60조) from years of service and attendance rate, plus unused-leave pay (연차수당) when ordinary wage and unused days are given. |
 
 ## Parameters
 
@@ -46,10 +48,12 @@ All date calculations use Asia/Seoul (KST).
 | `korea_acquisition_tax` | `acquisition_price_krw` (number) | `homes_after` (integer, default 1), `regulated_area` (boolean, default `false`), `area_over_85_sqm` (boolean, default `false`, rural special tax), `corporation` (boolean, default `false`, 12%) |
 | `korea_unemployment` | `monthly_wage_krw` (number, average monthly gross wage for the 3 months before leaving) | `daily_hours` (number 1–8, default 8), `age` (integer, default 30), `insured_years` (number, default 0) |
 | `korea_minimum_wage` | — | `year` (integer 2026 or 2027, default 2027), `hourly_wage_krw` (number, defaults to the minimum wage), `weekly_hours` (number 0–52, default 40) |
+| `korea_severance` | `start_date` (string `YYYY-MM-DD`, hire date), `end_date` (string `YYYY-MM-DD`, last working day), `monthly_salary_krw` (number, monthly gross salary) | `annual_bonus_krw` (number, default 0) |
+| `korea_annual_leave` | `service_years` (integer; 0 if under 1 year) | `attendance_rate_percent` (number, default 100), `full_attendance_months` (integer; required when under 1 year or attendance below 80%), `monthly_ordinary_wage_krw` (number, monthly ordinary wage for unused-leave pay), `unused_days` (number), `daily_hours` (number, default 8) |
 
 ## Notes and limitations
 
-- **`korea_deadlines`, `korea_benefit_match`, `korea_deadline_digest`** — Deadline and benefit lists come from the curated data at https://tlschs10038.github.io/ (feed last verified 2026-12-18). Always re-check the deadline, amount, and eligibility at the original source URL before applying. `korea_benefit_match` is keyword-based candidate matching, not an eligibility determination.
+- **`korea_deadlines`, `korea_benefit_match`, `korea_deadline_digest`** — Deadline and benefit lists come from the curated data at https://tlschs10038.github.io/ (feed last verified 2026-12-20). Always re-check the deadline, amount, and eligibility at the original source URL before applying. `korea_benefit_match` is keyword-based candidate matching, not an eligibility determination.
 - **`korea_net_salary`** — Annualized simulation, not the Korean simplified withholding tax table (간이세액표); actual withholding may differ.
 - **`korea_income_tax`** — Simplified estimate that does not include special deductions (credit card, medical, pension savings, etc.). If `prepaid_tax_krw` is omitted, `balance_krw` is `null` and is not treated as zero.
 - **`korea_car_tax`** — Private non-commercial passenger car only. Installments in June and December; January prepayment discount is about 4.58%; EV/hydrogen vehicles are a flat 130,000 KRW per year. Check the actual bill on WETAX (위택스).
@@ -59,6 +63,8 @@ All date calculations use Asia/Seoul (KST).
 - **`korea_acquisition_tax`** — Simple calculation for an individual's paid purchase of a house. Temporary two-home, inheritance, gift, and first-time-homebuyer reductions/exceptions, high-value home surcharges, and officetels are not reflected. Rural special tax applies only when the exclusive area exceeds 85 m² (the eup/myeon 100 m² exception is not reflected). Check with WETAX or the local government before filing.
 - **`korea_unemployment`** — 2026 estimate only (average monthly gross wage for the last 3 months, converted at 92 days). Eligibility itself (involuntary separation, 180+ insured days, etc.), benefit days for persons with disabilities, waiting period, and early reemployment reductions are not judged. Confirm on Work24 (고용24).
 - **`korea_minimum_wage`** — Weekly holiday pay assumes 15+ hours per week and full attendance. Probation reductions, industry exceptions, and bonus/welfare inclusion rules are not reflected. Minimum wage figures are published fact data; confirm with the Ministry of Employment and Labor.
+- **`korea_severance`** — Simplified statutory severance pay (DB / severance-pay system): daily average wage (or the ordinary wage if higher) × 30 × service days / 365, with retirement income tax per the Income Tax Act Article 48 deduction table. Annual bonus is reflected as 3/12 of the annual amount in the last 3 months' wages. Annual-leave pay and performance-bonus payment timing, interim settlements, DC-plan investment returns, and IRP tax deferral are not reflected. Confirm the actual payout with the company rules and retirement pension contract.
+- **`korea_annual_leave`** — Simplified calculation under the Labor Standards Act Article 60 on a hire-date basis, assuming a workplace with 5+ employees and 15+ hours per week. Fiscal-year-based operation, proportional reduction for leave of absence or reduced hours, exemption of unused-leave pay under the leave-use promotion rule (Article 61), and the statute of limitations are not reflected; check the employment rules and the Ministry of Employment and Labor. Unused-leave pay (pre-tax) = daily ordinary wage (monthly ordinary wage / 209 × daily scheduled hours) × unused days; it may differ if the employment rules use the average wage.
 
 ## Connect
 
@@ -106,6 +112,7 @@ The server is hosted on Cloudflare Workers and is accessible as a remote MCP ser
 
 ## Version history
 
+- **0.6.0** — Added `korea_severance` and `korea_annual_leave` (14 tools total).
 - **0.5.0** — Added `korea_property_tax`, `korea_acquisition_tax`, `korea_unemployment`, and `korea_minimum_wage` (12 tools total).
 - **0.4.0** — Added `korea_holidays` and `korea_vat` (8 tools total).
 - **0.3.1** — KST date handling, deadline data deduplication (41 → 35 entries), and stricter input validation.
@@ -113,4 +120,4 @@ The server is hosted on Cloudflare Workers and is accessible as a remote MCP ser
 
 ## Disclaimer
 
-This project provides general informational estimates only and is not legal, tax, or financial advice. Figures are reference values based on the inputs and published rules; verify amounts, eligibility, and deadlines against official Korean government sources (for example WETAX, Hometax, Work24, and the Ministry of Employment and Labor) before applying, filing, or paying. This is an unofficial project and is not affiliated with or endorsed by any government agency. When citing results, include the source (Korea Tools MCP server or https://tlschs10038.github.io/) and the date checked.
+This project provides general informational estimates only and is not legal, tax, or financial advice. Figures are reference values based on the inputs and published rules; verify amounts, eligibility, and deadlines against official Korean government sources (for example WETAX, Hometax, Work24, and the Ministry of Employment and Labor) or, for severance pay and annual leave, your employer's rules and retirement pension contract before applying, filing, or paying. This is an unofficial project and is not affiliated with or endorsed by any government agency. When citing results, include the source (Korea Tools MCP server or https://tlschs10038.github.io/) and the date checked.
