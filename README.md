@@ -11,6 +11,8 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 - Data source: https://tlschs10038.github.io/ (deadline feed last verified: 2026-12-20)
 - License: [MIT](LICENSE)
 - Repository: https://github.com/tlschs10038/korea-tools
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
+- Live smoke test: `python3 scripts/smoke.py` (checks this README against both live servers)
 
 ## Tools (24)
 
@@ -44,6 +46,8 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 ## Parameters
 
 All date calculations use Asia/Seoul (KST).
+
+Limits: KRW amount arguments are capped at 1,000,000,000,000,000 (10^15) and text arguments at 500 characters. Out-of-range, unknown, or wrongly typed arguments are rejected with the allowed range and an example valid call (see **Input validation** below).
 
 | Tool | Required | Optional |
 | --- | --- | --- |
@@ -164,6 +168,51 @@ Add the servers to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 }
 ```
 
+### Claude Code
+
+Add both servers from the terminal:
+
+```bash
+claude mcp add --transport http korea-tools https://korea-tools.tlschs10038.workers.dev/mcp
+claude mcp add --transport http global-format-tools https://global-format-tools.tlschs10038.workers.dev/mcp
+```
+
+Or add the same entries to a project `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "korea-tools": {
+      "type": "http",
+      "url": "https://korea-tools.tlschs10038.workers.dev/mcp"
+    },
+    "global-format-tools": {
+      "type": "http",
+      "url": "https://global-format-tools.tlschs10038.workers.dev/mcp"
+    }
+  }
+}
+```
+
+### VS Code
+
+Add the servers to `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "korea-tools": {
+      "type": "http",
+      "url": "https://korea-tools.tlschs10038.workers.dev/mcp"
+    },
+    "global-format-tools": {
+      "type": "http",
+      "url": "https://global-format-tools.tlschs10038.workers.dev/mcp"
+    }
+  }
+}
+```
+
 ### Any Streamable HTTP MCP client
 
 The endpoints speak JSON-RPC 2.0 over Streamable HTTP and are stateless. No authentication, API key, or local installation is required.
@@ -179,6 +228,19 @@ curl -s https://korea-tools.tlschs10038.workers.dev/mcp \
 
 The servers are hosted on Cloudflare Workers and are accessible as remote MCP servers over HTTPS. `GET https://korea-tools.tlschs10038.workers.dev/` returns service metadata (name, version, tool names, data source, feed last-verified date, and receipt format). `GET https://global-format-tools.tlschs10038.workers.dev/` returns the companion server's metadata. Both are stateless and require no authentication or local installation.
 
+## Related web calculators
+
+The same domain also hosts browser-only calculators that read no server-side data (inputs stay in the browser). These pages do **not** have dedicated MCP tools; the table lists the closest MCP tool where one exists.
+
+| Web page | Covers | Closest MCP tool |
+| --- | --- | --- |
+| [증여세 계산기](https://tlschs10038.github.io/calc/gift-tax.html) | Gift tax (증여세): 2026 rates, relationship deductions, 10-year aggregation, marriage/childbirth deduction, generation-skipping surcharge, filing deadline | — (web only for now) |
+| [날짜 계산기](https://tlschs10038.github.io/tools/date-calc/) | Korean age (만 나이), D-day and date differences, business days using 2026–2027 public holidays | `korea_holidays` for public holidays and business-day counts |
+| [생활 계산기 18종](https://tlschs10038.github.io/calc/) | Salary, year-end tax, income/capital gains/car/property/acquisition tax, VAT, loan, savings, severance, hourly pay, unemployment, social insurance and more | matching `korea_*` tools where listed above |
+| [생활 도구 16종](https://tlschs10038.github.io/tools/) | Date calculator, invoice, GPA, timecard, announcement checker and more | — |
+
+The full page index for AI assistants is https://tlschs10038.github.io/llms.txt.
+
 ## Privacy
 
 - Do not send personal information (names, resident/business numbers, account numbers) in tool inputs. Inputs are used only to compute the response and are not stored by either server.
@@ -189,17 +251,7 @@ The servers are hosted on Cloudflare Workers and are accessible as remote MCP se
 
 ## Version history
 
-- **0.7.4** — Current release (24 tools): deadline, benefit, tax, wage, housing, loan/savings, social insurance, lease safety, and graduate student pay tools, with a receipt on every result.
-- **0.7.3** — Per-result decision receipt (`receipt` `{id, as_of}`) with `note` and `source_page` for citation.
-- **0.7.2** — Argument recovery improvements (full-width digits, `₩`/`KRW`, underscores, leading `+`, scientific notation, yes/y/1 booleans, Korean dates, comma-separated interests), clearer tool selection, and explicit nearest-deadline sorting for `korea_deadlines`.
-- **0.7.1** — Argument recovery improvements and clearer tool descriptions.
-- **0.7.0** — Expanded to 24 tools: added `korea_loan`, `korea_savings`, `korea_rent_conversion`, `korea_brokerage`, `korea_marriage_tax_credit`, `korea_capital_gains_tax`, `korea_social_insurance`, `korea_year_end_settlement`, `korea_lease_safety`, and `korea_grad_pay`.
-- **0.6.1** — Hardened validation and AI-facing metadata: strict `YYYY-MM-DD` date validation for `korea_holidays` and `korea_severance` (nonexistent dates such as 2027-02-30 are rejected; business-day counts are limited to 2026–2027), schema `minimum`/`maximum`/`default` and `category` enum in `tools/list`, error messages with example calls, `initialize` protocol negotiation with server instructions, and a `closing_31_to_90d` bucket in `korea_deadline_digest`.
-- **0.6.0** — Added `korea_severance` and `korea_annual_leave` (14 tools total).
-- **0.5.0** — Added `korea_property_tax`, `korea_acquisition_tax`, `korea_unemployment`, and `korea_minimum_wage` (12 tools total).
-- **0.4.0** — Added `korea_holidays` and `korea_vat` (8 tools total).
-- **0.3.1** — KST date handling, deadline data deduplication (41 → 35 entries), and stricter input validation.
-- **0.3.0** — Added `korea_deadline_digest` (6 tools total), examples in tool descriptions, and `days_left` / `next_action` in deadline results.
+See [CHANGELOG.md](CHANGELOG.md) for the release notes of Korea Tools (0.3.0–0.7.4) and the companion Global Format Tools (0.1.5).
 
 ## Disclaimer
 
