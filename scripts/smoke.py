@@ -27,7 +27,7 @@ HEADERS = {
     "Accept": "application/json, text/event-stream",
 }
 
-# One valid call per tool (korea_holidays, korea_car_tax, korea_income_tax and business_days get two).
+# At least one valid call per tool (korea_holidays, korea_car_tax, korea_income_tax, korea_gift_tax, korea_date_calc and business_days get two or more).
 KT_CALLS = [
     ("korea_deadlines", {}),
     ("korea_deadlines", {"keyword": "장학금", "within_days": 60, "limit": 5}),
@@ -57,6 +57,11 @@ KT_CALLS = [
     ("korea_year_end_settlement", {"annual_gross_krw": 40000000}),
     ("korea_lease_safety", {"deposit_krw": 300000000, "market_price_krw": 400000000}),
     ("korea_grad_pay", {"monthly_work_krw": 1500000}),
+    ("korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "ascendant"}),
+    ("korea_gift_tax", {"gift_amount_krw": 300000000, "relation": "ascendant", "skip_generation": True}),
+    ("korea_date_calc", {"mode": "man_age", "birth_date": "1995-05-15", "ref_date": "2026-12-21"}),
+    ("korea_date_calc", {"mode": "dday", "base_date": "2026-12-21", "target_date": "2026-12-31"}),
+    ("korea_date_calc", {"mode": "business_days", "start_date": "2026-12-24", "add_days": 3}),
 ]
 GF_CALLS = [
     ("iban_format_validate", {"iban": "DE89370400440532013000"}),
@@ -74,6 +79,8 @@ KT_ERRORS = [
     ("korea_income_tax", {"mode": "bogus"}, "unknown enum value"),
     ("korea_holidays", {"start_date": "2027-02-30", "end_date": "2027-03-02"}, "nonexistent date"),
     ("korea_nonexistent_tool", {}, "unknown tool"),
+    ("korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "bogus"}, "unknown enum value"),
+    ("korea_date_calc", {"mode": "business_days", "start_date": "2026-01-01", "add_days": 1001}, "range exceeded"),
 ]
 GF_ERRORS = [
     ("business_days", {"start_date": "2027-02-30", "end_date": "2027-03-02"}, "nonexistent date"),

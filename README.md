@@ -1,10 +1,10 @@
 # Korea Tools
 
-Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean calculators and data tools for AI assistants: contest/grant deadlines, benefit matching, net salary, income/year-end/capital-gains/marriage tax, car/property/acquisition tax, unemployment benefit, minimum wage, severance pay, annual leave, holidays/business days, VAT, loan, savings, rent conversion, brokerage fee, social insurance, jeonse lease safety, and graduate student pay.
+Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean calculators and data tools for AI assistants: contest/grant deadlines, benefit matching, net salary, income/year-end/capital-gains/marriage tax, car/property/acquisition tax, unemployment benefit, minimum wage, severance pay, annual leave, holidays/business days, VAT, loan, savings, rent conversion, brokerage fee, social insurance, jeonse lease safety, graduate student pay, gift tax, and age/D-day/business-day date calculations.
 
-- Version: 0.7.4 (24 tools)
+- Version: 0.8.0 (26 tools)
 - Remote MCP endpoint: https://korea-tools.tlschs10038.workers.dev/mcp
-- Companion MCP: Global Format Tools — https://global-format-tools.tlschs10038.workers.dev/mcp (v0.1.5, 7 tools)
+- Companion MCP: Global Format Tools — https://global-format-tools.tlschs10038.workers.dev/mcp (v0.1.6, 7 tools)
 - Transport: Streamable HTTP (stateless JSON-RPC 2.0)
 - Auth: none — free, no sign-up
 - MCP Registry: `io.github.tlschs10038/korea-tools`
@@ -14,7 +14,7 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Live smoke test: `python3 scripts/smoke.py` (checks this README against both live servers)
 
-## Tools (24)
+## Tools (26)
 
 | Tool | Description |
 | --- | --- |
@@ -24,7 +24,7 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 | `korea_benefit_match` | Match a profile (student, graduate student, developer, founder, youth, small business owner, researcher; interests; age) to Korean grants, contests, and developer benefits as keyword-based candidates, not an eligibility decision. |
 | `korea_car_tax` | Calculate annual Korean automobile tax for a private passenger car (displacement brackets, vehicle-age reduction, local education tax, January prepayment discount, EV/hydrogen flat rate). |
 | `korea_deadline_digest` | Weekly/monthly digest of Korean contest, grant, and developer-benefit deadlines grouped by urgency (`closing_within_7d`, `closing_8_to_14d`, `closing_15_to_30d`, `closing_31_to_90d`, `rolling_no_deadline`), with counts and top items per bucket. The window runs from 1 to 90 days (`days`, default 30). |
-| `korea_holidays` | List Korean public holidays for 2026–2027 (including substitute holidays) or count business days between two dates. Dates must be real calendar dates, and business-day counts are limited to the 2026-01-01–2027-12-31 range. Temporary holidays and election days are not included. |
+| `korea_holidays` | List Korean public holidays for 2026–2027 (including substitute holidays and the 2026-06-03 local election day) or count business days between two dates. Dates must be real calendar dates, and business-day counts are limited to the 2026-01-01–2027-12-31 range. Temporary holidays are not included. |
 | `korea_vat` | Calculate Korean VAT (10%) from a supply amount or reverse-calculate it from a total (general taxation simple calculation). |
 | `korea_property_tax` | Estimate 2026 Korean housing property tax (재산세) from the official assessed price (공시가격), with the single-home ratio/rate special case, urban-area tax, local education tax, and July/September installments. |
 | `korea_acquisition_tax` | Estimate Korean housing acquisition tax (주택 취득세) for an individual or corporate purchase: 1–3% basic rate formula, 8%/12% multi-home heavy rates, local education tax, rural special tax over 85 m², and a 12% corporation rate. |
@@ -42,6 +42,8 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 | `korea_year_end_settlement` | Detailed simplified Korean year-end settlement with credit card, debit/cash receipt, traditional market, public transit, pension/IRP, rent, child, and housing-subscription credits (연말정산 간이 상세·환급). |
 | `korea_lease_safety` | Simplified jeonse safety ratios and HUG numeric criteria, including the official-price 126% rule for non-apartments (전세 보증금 위험·안전진단 간이, not a guarantee). |
 | `korea_grad_pay` | Simplified Korean graduate student pay: work, other (8.8% withholding), and exempt scholarship income, withholding, May settlement, and EITC estimate (대학원생 인건비·연구비 간이). |
+| `korea_gift_tax` | Estimate Korean gift tax (증여세) from the gift amount and relationship: relationship deductions, 10-year aggregation, marriage/childbirth deduction, generation-skipping surcharge, and 3% on-time filing credit. |
+| `korea_date_calc` | Korean age (만 나이), D-day and date difference, and business days using the 2026–2027 Korean public holiday table (including the 2026-06-03 local election day), with 100/200/1000-day and 1-year milestones. |
 
 ## Parameters
 
@@ -75,6 +77,8 @@ Limits: KRW amount arguments are capped at 1,000,000,000,000,000 (10^15) and tex
 | `korea_year_end_settlement` | `annual_gross_krw` (number, minimum 1) | `dependents` (integer 1–20, default 1), `children_9plus` (integer 0–10, default 0), `credit_card_krw`, `debit_card_cash_krw`, `traditional_market_krw`, `public_transit_krw`, `pension_savings_krw`, `irp_krw`, `monthly_rent_krw`, `housing_subscription_krw` (numbers, minimum 0, default 0), `rent_months` (integer 0–12, default 0), `homeless_householder` (boolean, default `false`), `prepaid_tax_krw` (number, minimum 0; `balance_krw` is `null` if omitted) |
 | `korea_lease_safety` | `deposit_krw` (number, minimum 1), `market_price_krw` (number, minimum 1) | `senior_claim_krw` (number, minimum 0, default 0), `official_price_krw` (number, minimum 0, default 0; used for the 126% rule on non-apartments), `housing_type` (`apartment` \| `non_apartment`, default `apartment`), `capital_region` (boolean, default `true`), `region` (`seoul` \| `metro` \| `city` \| `etc`, default `seoul`) |
 | `korea_grad_pay` | — | `monthly_work_krw`, `monthly_other_krw` (8.8% withholding), `monthly_exempt_scholarship_krw` (numbers, minimum 0, default 0), `dependents` (integer 1–20, default 1), `employment_insurance` (boolean, default `true`), `household` (`single` \| `single_earner` \| `dual`, default `single`), `assets_under_240m_krw` (boolean, default `true`) |
+| `korea_gift_tax` | `gift_amount_krw` (number 0–10^15), `relation` (`spouse` \| `ascendant` \| `descendant` \| `relative` \| `other`) | `minor` (boolean, default `false`, minor recipient), `skip_generation` (boolean, default `false`, generation-skipping surcharge), `parent_deceased` (boolean, default `false`, no surcharge when inherited by substitution), `prior_gift_krw` (number 0–10^15, default 0, gifts from the same donor within 10 years; under 10,000,000 is not aggregated), `prior_deduction_krw` (number 0–10^15, default 0, deduction already used), `marriage_gift` (boolean, default `false`, ascendant only), `marriage_used_krw` (number 0–100000000, default 0), `filed` (boolean, default `true`, 3% on-time filing credit) |
+| `korea_date_calc` | `mode` (`man_age` \| `dday` \| `business_days`) | `birth_date` (string `YYYY-MM-DD`, `man_age`), `ref_date` (string `YYYY-MM-DD`, default today KST, `man_age`), `base_date` (string `YYYY-MM-DD`, `dday`), `target_date` (string `YYYY-MM-DD`, `dday`), `start_date` (string `YYYY-MM-DD`, `business_days`), `end_date` (string `YYYY-MM-DD`, `business_days`; with `start_date`), `add_days` (integer -1000–1000, `business_days`; business days to add from `start_date`) |
 
 ## Notes and limitations
 
@@ -83,7 +87,7 @@ Limits: KRW amount arguments are capped at 1,000,000,000,000,000 (10^15) and tex
 - **`korea_net_salary`** — Annualized simulation, not the Korean simplified withholding tax table (간이세액표); actual withholding may differ.
 - **`korea_income_tax`** — Simplified estimate that does not include special deductions (credit card, medical, pension savings, etc.). If `prepaid_tax_krw` is omitted, `balance_krw` is `null` and is not treated as zero.
 - **`korea_car_tax`** — Private non-commercial passenger car only. Installments in June and December; January prepayment discount is about 4.58%; EV/hydrogen vehicles are a flat 130,000 KRW per year. Check the actual bill on WETAX (위택스).
-- **`korea_holidays`** — Fact data based on the Regulations on Public Holidays of Government Offices (관공서의 공휴일에 관한 규정) and the calendar (월력요항). Temporary holidays (임시공휴일) and election days are not included; business-day counts exclude weekends and 2026–2027 public holidays. Date arguments must be real calendar dates, and business-day counts are supported only within 2026-01-01–2027-12-31.
+- **`korea_holidays`** — Fact data based on the Regulations on Public Holidays of Government Offices (관공서의 공휴일에 관한 규정) and the calendar (월력요항). The 2026-06-03 local election day is included (2026: 22 days, 2027: 24 days). Temporary holidays (임시공휴일) are not included and may be added if the government designates one; business-day counts exclude weekends and 2026–2027 public holidays. Date arguments must be real calendar dates, and business-day counts are supported only within 2026-01-01–2027-12-31.
 - **`korea_vat`** — General 10% VAT simple calculation; simplified taxation (간이과세), exemptions, zero-rate, and deemed input tax (의제매입) are not reflected. Confirm on Hometax before filing.
 - **`korea_property_tax`** — 2026 housing property tax estimate only. Fire-service local resource tax (소방분 지역자원시설세), municipal ordinance adjustments, and reliefs are not reflected. The single-home ratio/rate special case (1세대1주택 특례) is not confirmed to be extended beyond 2026, so do not use it for 2027 bills. Check the actual bill on WETAX.
 - **`korea_acquisition_tax`** — Simple calculation for a purchase of a house. Temporary two-home, inheritance, gift, and first-time-homebuyer reductions/exceptions, high-value home surcharges, and officetels are not reflected. Rural special tax applies only when the exclusive area exceeds 85 m² (the eup/myeon 100 m² exception is not reflected). Check with WETAX or the local government before filing.
@@ -101,6 +105,8 @@ Limits: KRW amount arguments are capped at 1,000,000,000,000,000 (10^15) and tex
 - **`korea_year_end_settlement`** — Simplified estimate covering credit card, debit/cash receipt, traditional market, public transit, pension/IRP, rent, child, and housing-subscription credits; other deductions and credits (medical, education, insurance, etc.) are not included. Confirm on Hometax.
 - **`korea_lease_safety`** — Simplified ratio and HUG numerical criteria check, not a guarantee decision. The 126% official-price rule applies to non-apartments. Check HUG and the actual register before signing.
 - **`korea_grad_pay`** — Simplified estimate of graduate student income (work, other income at 8.8% withholding, exempt scholarship), withholding, May settlement, and EITC; actual withholding and eligibility depend on the payer and household circumstances. Confirm on Hometax.
+- **`korea_gift_tax`** — 2026 Inheritance and Gift Tax Act simplified estimate only. Relationship deductions (spouse 600M, ascendant 50M — 20M if minor, descendant 50M, other relatives 10M), 10-year aggregation of prior gifts from the same donor (prior gifts under 10,000,000 are not aggregated), marriage/childbirth deduction (ascendant only, up to 100,000,000 lifetime), generation-skipping surcharge (30%, or 40% for a minor when the gift base exceeds 2,000,000,000; waived when the parent is deceased), and the 3% on-time filing credit. Prepaid tax credit, start-up/family-business special cases, disaster-loss deduction, appraisal fees, nominee (명의신탁) and non-resident cases, and gifts with assumed debt (부담부증여) are not reflected. Confirm on Hometax or with a tax professional before filing.
+- **`korea_date_calc`** — `man_age` uses the birthday-reached rule (Administrative Basic Act Art. 7-2; Feb 29 birthdays use Feb 28 in non-leap years) and also returns year age, zodiac, weekday, days lived, next birthday, and days to next birthday. `dday` returns the D-N/D+N/D-DAY label, diff days, inclusive days, weekend/holiday/business-day counts, 100/200/1000-day and 1-year milestones, and `covered`. `business_days` counts or adds business days using the 2026–2027 holiday table (including 2026-06-03 election day; temporary holidays excluded). Dates must be real calendar dates (`YYYY-MM-DD`); ranges outside 2026–2027 return `covered: false`.
 
 ## Response receipts
 
@@ -121,7 +127,7 @@ Re-calling with the same input returns the same `id` while the data and rates ar
 A separate free, no-auth MCP server for global format/checksum validation and basic country facts.
 
 - Endpoint: https://global-format-tools.tlschs10038.workers.dev/mcp
-- Version: 0.1.5 (7 tools)
+- Version: 0.1.6 (7 tools)
 - Transport: Streamable HTTP (stateless JSON-RPC 2.0)
 - Root metadata: https://global-format-tools.tlschs10038.workers.dev/
 
@@ -234,8 +240,8 @@ The same domain also hosts browser-only calculators that read no server-side dat
 
 | Web page | Covers | Closest MCP tool |
 | --- | --- | --- |
-| [증여세 계산기](https://tlschs10038.github.io/calc/gift-tax.html) | Gift tax (증여세): 2026 rates, relationship deductions, 10-year aggregation, marriage/childbirth deduction, generation-skipping surcharge, filing deadline | — (web only for now) |
-| [날짜 계산기](https://tlschs10038.github.io/tools/date-calc/) | Korean age (만 나이), D-day and date differences, business days using 2026–2027 public holidays | `korea_holidays` for public holidays and business-day counts |
+| [증여세 계산기](https://tlschs10038.github.io/calc/gift-tax.html) | Gift tax (증여세): 2026 rates, relationship deductions, 10-year aggregation, marriage/childbirth deduction, generation-skipping surcharge, filing deadline | `korea_gift_tax` |
+| [날짜 계산기](https://tlschs10038.github.io/tools/date-calc/) | Korean age (만 나이), D-day and date differences, business days using 2026–2027 public holidays | `korea_date_calc` (also `korea_holidays` for holiday lists) |
 | [생활 계산기 18종](https://tlschs10038.github.io/calc/) | Salary, year-end tax, income/capital gains/car/property/acquisition tax, VAT, loan, savings, severance, hourly pay, unemployment, social insurance and more | matching `korea_*` tools where listed above |
 | [생활 도구 16종](https://tlschs10038.github.io/tools/) | Date calculator, invoice, GPA, timecard, announcement checker and more | — |
 
@@ -251,7 +257,7 @@ The full page index for AI assistants is https://tlschs10038.github.io/llms.txt.
 
 ## Version history
 
-See [CHANGELOG.md](CHANGELOG.md) for the release notes of Korea Tools (0.3.0–0.7.4) and the companion Global Format Tools (0.1.5).
+See [CHANGELOG.md](CHANGELOG.md) for the release notes of Korea Tools (0.3.0–0.8.0) and the companion Global Format Tools (0.1.6).
 
 ## Disclaimer
 

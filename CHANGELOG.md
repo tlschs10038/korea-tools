@@ -4,8 +4,13 @@ Notable changes to the Korea Tools MCP server (`https://korea-tools.tlschs10038.
 
 ## Korea Tools
 
+### 0.8.0
+- Current release (26 tools): added `korea_gift_tax` (증여세: relationship deductions, 10-year aggregation, marriage/childbirth deduction, generation-skipping surcharge, 3% filing credit) and `korea_date_calc` (만 나이, D-day and date difference, business days using the 2026–2027 holiday table, 100/200/1000-day and 1-year milestones).
+- `korea_holidays` now includes the 2026-06-03 local election day (2026: 22 days, 2027: 24 days) to match the web holiday table.
+- CORS support on the Worker: `OPTIONS` preflight returns 204 with `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Headers` including `Mcp-Protocol-Version` and `Mcp-Session-Id`, so browser-based clients can call the server directly.
+
 ### 0.7.4
-- Current release (24 tools): deadline, benefit, tax, wage, housing, loan/savings, social insurance, lease safety, and graduate student pay tools, with a receipt on every result.
+- Deadline, benefit, tax, wage, housing, loan/savings, social insurance, lease safety, and graduate student pay tools, with a receipt on every result.
 
 ### 0.7.3
 - Per-result decision receipt (`receipt` `{id, as_of}`) with `note` and `source_page` for citation.
@@ -39,5 +44,9 @@ Notable changes to the Korea Tools MCP server (`https://korea-tools.tlschs10038.
 
 ## Global Format Tools (companion)
 
-### 0.1.5
+### 0.1.6
 - Current release (7 tools): `iban_format_validate`, `phone_format_validate`, `postal_format_validate`, `email_format_validate`, `identifier_checksum_validate`, `country_facts`, `business_days`. Format/checksum validation only; inputs are not stored and identifier responses are masked.
+- CORS support on the Worker: `OPTIONS` preflight returns 204 with `Access-Control-Allow-Origin: *`, so browser-based clients can call the server directly. Tool list unchanged.
+
+### 0.1.5
+- Initial release (7 tools).
