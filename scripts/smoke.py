@@ -86,6 +86,58 @@ GF_ERRORS = [
     ("business_days", {"start_date": "2027-02-30", "end_date": "2027-03-02"}, "nonexistent date"),
 ]
 
+# --- AI-mistake regression tests (added in the 2026-12-21 AI audit) ---
+# Inputs a model commonly sends by mistake that the servers are expected to normalize and answer.
+KT_AI_OK = [
+    ("korea_holidays", {"start_date": "20261221", "end_date": "20261231"}, "compact dates on start_date/end_date"),
+    ("korea_holidays", {"start_date": "2026/12/21", "end_date": "2026/12/31"}, "slash dates"),
+    ("korea_holidays", {"start_date": "2026년 12월 21일", "end_date": "2026년 12월 31일"}, "Korean dates"),
+    ("korea_severance", {"start_date": "2019/03/02", "end_date": "20261231", "monthly_salary_krw": 3500000}, "slash and compact dates"),
+    ("korea_date_calc", {"mode": "MAN_AGE", "birth_date": "19950515", "ref_date": "20261221"}, "uppercase enum + compact dates"),
+    ("korea_date_calc", {"mode": "dday", "base_date": "2026/12/21", "target_date": "2026.12.31"}, "slash and dot dates"),
+    ("korea_net_salary", {"monthly_gross_krw": "3,000,000"}, "comma numeric string"),
+    ("korea_net_salary", {"monthly_gross_krw": "₩3,000,000"}, "won sign"),
+    ("korea_net_salary", {"monthly_gross_krw": "3e6"}, "scientific notation string"),
+    ("korea_net_salary", {"monthly_gross_krw": 3000000, "dependents": "2", "tax_free_meal_krw": "200,000"}, "numeric strings for integer and amount"),
+    ("korea_net_salary", {"monthly-gross-krw": 3000000}, "kebab-case argument key"),
+    ("korea_income_tax", {"mode": "YEAR_END", "annual_gross_krw": 40000000}, "uppercase enum"),
+    ("korea_car_tax", {"vehicle_type": "EV"}, "uppercase enum"),
+    ("korea_gift_tax", {"gift_amount_krw": "100,000,000", "relation": "ASCENDANT"}, "comma amount + uppercase enum"),
+    ("korea_property_tax", {"official_price_krw": 500000000, "single_home": "yes"}, "yes as boolean"),
+    ("korea_loan", {"principal_krw": 100000000, "annual_rate_percent": "4.5%", "months": "360"}, "percent sign and numeric string"),
+    ("korea_benefit_match", {"interests": "AI,장학금"}, "comma-separated interests string"),
+]
+GF_AI_OK = [
+    ("identifier_checksum_validate", {"kind": "ISBN", "value": "978-0-306-40615-7"}, "uppercase enum + hyphenated ISBN"),
+    ("country_facts", {"country_code": "kr"}, "lowercase country code"),
+    ("postal_format_validate", {"country_code": "KOR", "postal_code": "12000"}, "alpha-3 country code"),
+    ("business_days", {"start_date": "20261221", "end_date": "20261231"}, "compact dates"),
+    ("iban_format_validate", {"iban": "de89 3704 0044 0532 0130 00"}, "lowercase + spaces"),
+]
+
+# (tool, args, [required substrings], why) — errors an agent can fix itself in one retry.
+# Every entry except unknown-tool must also carry an example marker (예:/Ex:/Example:).
+KT_AI_ERRORS = [
+    ("korea_net_salary", {"monthly_gross_krw": "300만원"}, ["숫자이어야 합니다", "예:"], "Korean-unit string gives type, example"),
+    ("korea_net_salary", {"monthly_gross_krw": 3000000, "gross": 3000000}, ["쓸 수 있는 인자: monthly_gross_krw, dependents, tax_free_meal_krw"], "unknown argument lists allowed arguments"),
+    ("korea_net_salary", {"monthly_gross_krw": -1}, ["허용 범위: 1~1000000000000000"], "range error shows allowed range"),
+    ("korea_income_tax", {"mode": "연말정산", "annual_gross_krw": 40000000}, ["가능한 값: year_end | comprehensive"], "Korean enum label lists allowed values"),
+    ("korea_car_tax", {"vehicle_type": "전기차"}, ["가능한 값: ice | ev"], "enum error lists values"),
+    ("korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "parent"}, ["spouse | ascendant | descendant | relative | other"], "enum error lists values"),
+    ("korea_holidays", {"from": "20261221", "to": "20261231"}, ["YYYY-MM-DD"], "from/to reject compact dates with the expected format"),
+    ("korea_date_calc", {"mode": "business_days", "start_date": "2026-12-24", "end_date": "2026-12-31", "add_days": 3}, ["하나만", "예:"], "end_date and add_days together is rejected"),
+    ("korea_date_calc", {"mode": "man_age", "birth_date": "2030-01-01", "ref_date": "2026-12-21"}, ["미래", "예:"], "future birth_date is rejected with an example"),
+    ("korea_brokerage", {}, ["거래금액이 0입니다", "예:"], "empty brokerage explains what to pass"),
+    ("korea_grad_pay", {}, ["하나 이상이 필요합니다", "예:"], "empty grad_pay explains what to pass"),
+]
+GF_AI_ERRORS = [
+    ("business_days", {"start_date": "2026-12-21"}, ["Provide end_date or add_days", "Ex:"], "missing end_date/add_days"),
+    ("business_days", {"start_date": "2026-12-21", "add_days": 400}, ["-366 and 366"], "range error"),
+    ("identifier_checksum_validate", {"kind": "iban", "value": "DE89370400440532013000"}, ["isin, lei, gtin, isbn"], "enum error lists values"),
+    ("iban_format_validate", {"account": "DE89370400440532013000"}, ["Allowed: iban"], "unknown argument lists allowed"),
+    ("country_facts", {"country_code": "South Korea"}, ["too long", "Ex:"], "country name explains the code format"),
+]
+
 failures = []
 
 
@@ -249,17 +301,29 @@ def main():
     for name, args in KT_CALLS:
         r = call(KT, name, args)
         ok = r["http"] == 200 and not r["is_error"]
-        receipt = None
+        parsed = None
         if ok:
             try:
-                receipt = json.loads(r["text"]).get("receipt")
+                parsed = json.loads(r["text"])
             except ValueError:
                 ok = False
+        receipt = parsed.get("receipt") if isinstance(parsed, dict) else None
         ok = ok and isinstance(receipt, dict) and str(receipt.get("id", "")).startswith("kt-") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(receipt.get("as_of", "")))
-        check(ok, f"{name} {json.dumps(args, ensure_ascii=False)} -> receipt", r["text"][:120].replace("\n", " "))
+        # every successful result carries note + source_page (response contract)
+        ok = ok and isinstance(parsed, dict) and isinstance(parsed.get("note"), str) and bool(parsed.get("note")) and str(parsed.get("source_page", "")).startswith("https://")
+        check(ok, f"{name} {json.dumps(args, ensure_ascii=False)} -> receipt, note, source_page", r["text"][:120].replace("\n", " "))
     for name, args in GF_CALLS:
         r = call(GF, name, args)
         ok = r["http"] == 200 and not r["is_error"] and bool(r["text"])
+        parsed = None
+        if ok:
+            try:
+                parsed = json.loads(r["text"])
+            except ValueError:
+                ok = False
+        ok = ok and isinstance(parsed, dict) and parsed.get("status") in ("ok", "valid_format") and bool(parsed.get("data_version")) and bool(parsed.get("disclaimer"))
+        if ok and name in ("iban_format_validate", "phone_format_validate", "postal_format_validate", "email_format_validate", "identifier_checksum_validate"):
+            ok = ok and isinstance(parsed.get("valid_format"), bool)
         check(ok, f"{name} {json.dumps(args, ensure_ascii=False)}", r["text"][:120].replace("\n", " "))
 
     print("error handling")
@@ -272,12 +336,100 @@ def main():
     recovery = call(KT, "korea_vat", {"amount_krw": 1000000})
     check(recovery["http"] == 200 and not recovery["is_error"], "server still answers after an error")
 
+    print("AI-mistake inputs normalized")
+    for name, args, why in KT_AI_OK:
+        r = call(KT, name, args)
+        ok = r["http"] == 200 and not r["is_error"]
+        try:
+            parsed = json.loads(r["text"]) if ok else None
+            ok = ok and isinstance(parsed, dict) and isinstance(parsed.get("note"), str) and isinstance(parsed.get("receipt"), dict)
+        except ValueError:
+            ok = False
+        check(ok, f"{name} — {why}", r["text"][:120].replace("\n", " "))
+    for name, args, why in GF_AI_OK:
+        r = call(GF, name, args)
+        ok = r["http"] == 200 and not r["is_error"]
+        try:
+            parsed = json.loads(r["text"]) if ok else None
+            ok = ok and isinstance(parsed, dict) and parsed.get("status") in ("ok", "valid_format")
+        except ValueError:
+            ok = False
+        check(ok, f"GF {name} — {why}", r["text"][:120].replace("\n", " "))
+
+    print("AI-mistake errors are self-correcting")
+    for label, url, cases in (("KT", KT, KT_AI_ERRORS), ("GF", GF, GF_AI_ERRORS)):
+        for name, args, needles, why in cases:
+            r = call(url, name, args)
+            ok = r["http"] == 200 and r["is_error"]
+            for needle in needles:
+                if needle not in r["text"]:
+                    ok = False
+            example = ("예:" in r["text"]) or ("Ex:" in r["text"]) or ("Example:" in r["text"])
+            ok = ok and example
+            check(ok, f"{label} {name} — {why}", r["text"][:140].replace("\n", " "))
+    missing_needles = [
+        ("korea_net_salary", {}), ("korea_income_tax", {"mode": "bogus"}), ("korea_holidays", {"start_date": "2027-02-30", "end_date": "2027-03-02"}),
+        ("korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "bogus"}), ("korea_date_calc", {"mode": "business_days", "start_date": "2026-01-01", "add_days": 1001}),
+    ]
+    for name, args in missing_needles:
+        r = call(KT, name, args)
+        has_example = ("예:" in r["text"]) or ("Ex:" in r["text"]) or ("Example:" in r["text"])
+        check(r["is_error"] and has_example, f"{name} error carries an example call")
+    r = call(GF, "business_days", {"start_date": "2027-02-30", "end_date": "2027-03-02"})
+    check(r["is_error"] and "Ex:" in r["text"], "GF error carries an example call")
+
+    print("response contract and cross-tool conventions")
+    a = call(KT, "korea_vat", {"amount_krw": 1000000})
+    b = call(KT, "korea_vat", {"amount_krw": 1000000})
+    ida = json.loads(a["text"]).get("receipt", {}).get("id") if not a["is_error"] else None
+    idb = json.loads(b["text"]).get("receipt", {}).get("id") if not b["is_error"] else None
+    check(ida and ida == idb, "same input returns the same receipt id", f"{ida} vs {idb}")
+    r = call(KT, "korea_income_tax", {"mode": "comprehensive", "taxable_income_krw": 30000000})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("balance_krw") is None and isinstance(d.get("warnings"), list) and len(d.get("warnings", [])) > 0, "income_tax without prepaid: balance null + warnings")
+    r = call(KT, "korea_year_end_settlement", {"annual_gross_krw": 40000000})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("balance_krw") is None and bool(d.get("balance_meaning")), "year_end without prepaid: balance null + balance_meaning")
+    r = call(KT, "korea_deadlines", {})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(isinstance(d.get("items"), list) and len(d["items"]) <= 20 and d.get("total_matched", 0) >= len(d["items"]), "deadlines default: items <= limit, total_matched >= items")
+    r = call(KT, "korea_date_calc", {"mode": "business_days", "start_date": "2026-12-24", "end_date": "2026-12-31"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check("시작일 제외" in str(d.get("note", "")), "date_calc business_days note documents start-date exclusion")
+    r = call(KT, "korea_holidays", {"start_date": "2026-12-21", "end_date": "2026-12-31"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("total_days") == 11 and d.get("business_days") == 8, "holidays business_days includes both end dates (11 days -> 8)")
+    r = call(GF, "email_format_validate", {"email": "not-an-email"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(not r["is_error"] and d.get("status") == "invalid_format" and d.get("valid_format") is False and bool(d.get("reason")), "GF invalid input is a normal result with valid_format false")
+    r = call(GF, "iban_format_validate", {"iban": "DE89370400440532013000"})
+    check(not r["is_error"] and "DE89370400440532013000" not in r["text"] and "********" in r["text"], "GF identifier responses are masked")
+    r = call(GF, "country_facts", {"country_code": "ZZ"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("status") == "unsupported_country" and d.get("valid_format") is False, "GF unsupported country is reported in the result")
+    r = rpc(KT, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "smoke", "version": "1"}}})[2]
+    res = r.get("result") or {}
+    check(res.get("protocolVersion") == "2025-06-18" and (res.get("serverInfo") or {}).get("version") == kt_meta.get("version"), "initialize negotiates protocol and matches server version")
+    r = call(KT, "korea_nonexistent_tool", {})
+    check(r["is_error"] and "Available:" in r["text"] and all(t in r["text"] for t in ("korea_deadlines", "korea_date_calc", "korea_gift_tax")), "unknown tool lists available tools")
+    r = call(GF, "validate_iban", {"iban": "DE89370400440532013000"})
+    check(r["is_error"] and "Available:" in r["text"] and "iban_format_validate" in r["text"], "GF unknown tool lists available tools")
+
+    print("AI docs contract")
+    for heading in ("## AI quick tool selection", "## AI calling conventions and recovery", "## Response fields and units", "## Cross-tool cautions"):
+        check(heading in readme, f"README has section: {heading}")
+    sel = readme.split("## AI quick tool selection", 1)[1].split("\n## ", 1)[0] if "## AI quick tool selection" in readme else ""
+    missing = [name for name in list(kt_live) + list(gf_live) if f"`{name}`" not in sel]
+    check(not missing, "quick selection table covers all live tools", ", ".join(missing[:5]))
+
     print()
     if failures:
         print(f"FAILED: {len(failures)} check(s)")
         return 1
     print(f"OK: {len(KT_CALLS)} Korea Tools calls, {len(GF_CALLS)} Global Format Tools calls, "
-          f"{len(KT_ERRORS) + len(GF_ERRORS)} error cases, schema and README checks passed.")
+          f"{len(KT_ERRORS) + len(GF_ERRORS)} error cases, {len(KT_AI_OK) + len(GF_AI_OK)} normalized AI-mistake inputs, "
+          f"{len(KT_AI_ERRORS) + len(GF_AI_ERRORS)} self-correcting error messages, "
+          f"response-contract, protocol, schema and README checks passed.")
     return 0
 
 

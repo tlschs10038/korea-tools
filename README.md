@@ -45,6 +45,81 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 | `korea_gift_tax` | Estimate Korean gift tax (증여세) from the gift amount and relationship: relationship deductions, 10-year aggregation, marriage/childbirth deduction, generation-skipping surcharge, and 3% on-time filing credit. |
 | `korea_date_calc` | Korean age (만 나이), D-day and date difference, and business days using the 2026–2027 Korean public holiday table (including the 2026-06-03 local election day), with 100/200/1000-day and 1-year milestones. |
 
+## AI quick tool selection
+
+If an agent only sees `tools/list` names, descriptions, and schemas, use this table to pick the tool from the user's question. Every tool is listed once. Names with `GF` are on the companion Global Format Tools server.
+
+| Ask | Use | Not | Why |
+| --- | --- | --- | --- |
+| Contest/grant deadline list (공모전·지원금 마감 목록) | `korea_deadlines` | `korea_deadline_digest`, `korea_benefit_match` | plain list sorted by nearest deadline |
+| This week/month deadline briefing (마감 브리핑·요약) | `korea_deadline_digest` | `korea_deadlines` | urgency buckets with counts |
+| Grants/contests that fit a profile (프로필 맞춤 후보) | `korea_benefit_match` | `korea_deadlines` | keyword candidates, not an eligibility decision |
+| Monthly take-home pay (월 실수령액) | `korea_net_salary` | `korea_social_insurance`, `korea_income_tax` | salary after insurance and income tax in one call |
+| Four major insurance premiums only (4대보험료만) | `korea_social_insurance` | `korea_net_salary` | worker + employer, no income tax, industrial accident excluded |
+| Year-end settlement refund with card/rent/child credits (연말정산 간이 상세·환급) | `korea_year_end_settlement` | `korea_income_tax` | detailed credits and balance |
+| Simple year-end or comprehensive income tax (연말정산·종합소득세 세액) | `korea_income_tax` | `korea_year_end_settlement` | `mode` `year_end` or `comprehensive` |
+| Graduate student stipend / 인건비 withholding | `korea_grad_pay` | `korea_net_salary` | work / other income / exempt scholarship split |
+| Car tax (자동차세) | `korea_car_tax` | — | displacement brackets, EV flat rate, January prepayment |
+| Housing property tax (재산세) | `korea_property_tax` | `korea_acquisition_tax` | annual holding tax from official price |
+| Home purchase tax (취득세) | `korea_acquisition_tax` | `korea_property_tax` | one-time tax on purchase |
+| VAT (부가가치세) | `korea_vat` | — | 10% supply or reverse from total |
+| Capital gains tax (양도소득세) | `korea_capital_gains_tax` | `korea_acquisition_tax` | simplified housing sale estimate |
+| Gift tax (증여세) | `korea_gift_tax` | — | relationship deductions, aggregation, surcharge |
+| Marriage tax credit (혼인세액공제) | `korea_marriage_tax_credit` | — | 2024–2026 marriages, up to 500,000 KRW per spouse |
+| Severance pay + retirement tax (퇴직금·퇴직소득세) | `korea_severance` | `korea_annual_leave` | pay and after-tax amount |
+| Annual leave days / unused-leave pay (연차·연차수당) | `korea_annual_leave` | `korea_severance` | leave days and pay |
+| Unemployment benefit (실업급여) | `korea_unemployment` | `korea_net_salary` | daily amount, benefit days, total |
+| Minimum wage / weekly holiday pay (최저임금·주휴수당) | `korea_minimum_wage` | `korea_net_salary` | 2026/2027 rates and monthly conversion |
+| Loan repayment schedule (대출 상환) | `korea_loan` | `korea_savings` | equal / equal principal / bullet |
+| Deposit or installment savings maturity (예금·적금) | `korea_savings` | `korea_loan` | after 15.4% interest tax |
+| Jeonse ↔ monthly rent conversion (전월세 전환) | `korea_rent_conversion` | `korea_brokerage` | conversion amount and legal cap |
+| Brokerage fee cap (중개보수 상한) | `korea_brokerage` | `korea_rent_conversion` | fee cap, not conversion |
+| Jeonse safety check (전세 안전진단) | `korea_lease_safety` | `korea_rent_conversion` | ratios and HUG numeric criteria |
+| Korean public holidays / inclusive business-day count (공휴일·영업일) | `korea_holidays` | `korea_date_calc`, GF `business_days` | holidays 2026–2027; counts both end dates |
+| Korean age, D-day, milestones, add business days (만 나이·D-day) | `korea_date_calc` | `korea_holidays` | `mode` `man_age` / `dday` / `business_days` |
+| IBAN format and checksum | GF `iban_format_validate` | — | format only, masked |
+| International phone E.164 shape | GF `phone_format_validate` | — | format and calling code only |
+| Postal code pattern | GF `postal_format_validate` | — | supported countries only |
+| Email syntax | GF `email_format_validate` | — | syntax only |
+| ISIN / LEI / GTIN / ISBN checksum | GF `identifier_checksum_validate` | — | `kind` + `value`, masked |
+| Country ISO codes, currency, calling code | GF `country_facts` | — | static table |
+| Weekdays only, public holidays ignored | GF `business_days` | `korea_holidays` | weekends only, both dates included |
+
+## AI calling conventions and recovery
+
+- **Dates** — Pass `YYYY-MM-DD` (a real calendar date, Asia/Seoul). For `korea_severance`, `korea_date_calc`, and `korea_holidays` `start_date`/`end_date`, the server also accepts `YYYYMMDD`, `YYYY/MM/DD`, `YYYY.MM.DD`, and Korean dates such as `2026년 12월 21일`. `korea_holidays` `from`/`to` accepts `YYYY-MM-DD` only, and non-zero-padded dates (`2026-1-5`) are rejected; read the `예:` example in the error and retry with `YYYY-MM-DD`. GF `business_days` accepts `YYYY-MM-DD`, `YYYYMMDD`, and `YYYY/MM/DD`.
+- **Money and numbers** — Send a plain number in KRW with no commas: `3000000`. Strings such as `"3,000,000"`, `"₩3,000,000"`, `"3000000 KRW"`, `"3e6"`, full-width digits, underscores, and a leading `+` are normalized; `"300만원"` is rejected with the expected type and an example. Rates accept `"4.5"` and `"4.5%"`; `months`, `year`, and `dependents` accept numeric strings like `"360"`.
+- **Enums** — Values are case-insensitive (`EV`, `Year_End` work, and hyphens are tolerated). Korean labels such as `전기차` or `연말정산` are rejected with the list of allowed values; map them to the enum yourself.
+- **Booleans** — `true`/`false`, `"yes"`, `"y"`, `"1"`, and `1` are accepted.
+- **Unknown or missing arguments** — Errors name the argument, its allowed range or values, and include an example valid call: for example `Error: 필수 인자 누락: monthly_gross_krw (number). 월 세전급여 원 예: {monthly_gross_krw:4000000}`. Unknown arguments list every argument the tool accepts; kebab-case keys (`monthly-gross-krw`) are normalized to snake_case.
+- **Arrays** — `interests` takes an array (`["AI", "장학금"]`) or a comma-separated string (`"AI,장학금"`), which is split on commas. Do not send one comma-joined element inside an array (`["AI,장학금"]`): it is matched literally and returns 0 results.
+- **Protocol** — One JSON-RPC 2.0 `POST` to `/mcp` with `Accept: application/json, text/event-stream`; `initialize` is optional for a single call, and protocol versions `2025-06-18` and `2024-11-05` are negotiated. An unknown tool error lists all 26 tool names.
+
+## Response fields and units
+
+- **Universal keys (all 26 tools)** — `note` (caveat), `source_page` (verification page), `receipt` `{id, as_of}` with `as_of` in `YYYY-MM-DD` (Asia/Seoul). Cite as `Korea Tools <tool> <as_of> <receipt.id> <source_page>`; the same input returns the same `receipt.id` while rates and data are unchanged.
+- **Units** — KRW fields end with `_krw` (integer won, no commas); rates end with `_percent`; dates are `YYYY-MM-DD` or ISO timestamps; counts have no suffix (`total_days`, `benefit_days`, `total_matched`).
+- **Basis year** — Tax and wage tools return `basis_year` (or `year`) and state the basis in `note`; `korea_minimum_wage` and `korea_social_insurance` default to the current KST year, so pass `year: 2027` explicitly for 2027 figures.
+- **Actionable caveats** — `warnings[]` appears only where the caller must act (for example `korea_income_tax` when `prepaid_tax_krw` is omitted: `balance_krw` is `null`, not zero). `covered: false` on `korea_date_calc` or `dday` means the range leaves the 2026–2027 holiday table. `balance_meaning` explains a `null` balance.
+- **Companion GF** — Responses use `status` (`ok`, `valid_format`, `invalid_format`, `unsupported_country`, `not_applicable`), `valid_format`, `data_version`, and `disclaimer`. Validators also mask the input (`masked`); GF has no `receipt` or `source_page`. An invalid value is a normal result with `valid_format: false` and a `reason`, not a tool error. `business_days` has no `valid_format` and returns `business_days_inclusive` or `result_date`.
+
+## Cross-tool cautions (audit 2026-12-21)
+
+These are live behaviors measured on 2026-12-21. Read them before summarizing a result for a user; items marked *(pending Worker fix)* are targeted in `docs/v0.8.1-ai-audit-proposal.md`.
+
+- **Business days count differently** — `korea_holidays` `business_days` includes both end dates (2026-12-21 to 2026-12-31 → 8). `korea_date_calc` `mode: "business_days"` with `end_date` excludes the start date and includes the end date (→ 7; its `note` says `시작일 제외, 종료일 포함`). `korea_date_calc` `dday.business_days` is inclusive (→ 8). GF `business_days` includes both end dates and ignores public holidays (→ 9). State which convention produced a number.
+- **`korea_year_end_settlement`** *(pending Worker fix)* — `children_9plus` is capped at `dependents - 1` (dependents includes the employee) and the capped value is echoed with no warning: `{dependents: 1, children_9plus: 1}` returns `children_9plus: 0, child_credit_krw: 0`. `monthly_rent_krw` produces a rent credit only with `rent_months` and `homeless_householder: true`; otherwise `rent_credit_krw` is 0 with no warning.
+- **`korea_capital_gains_tax`** *(pending Worker fix)* — with `houses: 1`, sale price ≤ 1.2B, and `holding_years` ≥ 2, the result says `1세대 1주택 비과세(요건 충족 가정)` and `total_tax_krw: 0` even when `residence_years` is 0 or 1. Ask the user how long they lived there and read `kind` before saying "tax-free".
+- **`korea_gift_tax`** — `no_tax: true` means the taxable base is under the 500,000 KRW tax threshold, not that the gift is covered by deductions: 50,000,000 KRW to an ascendant returns `taxable_krw: 0, no_tax: false, final_tax_krw: 0`; 50,000,001 KRW returns `taxable_krw: 1, no_tax: true, final_tax_krw: 0`. `marriage_gift` applies to `ascendant` only; other relations set `marriage_applied: false` without a warning.
+- **`korea_brokerage`** — `fee_cap_krw` is the statutory bracket ceiling in KRW (null when the bracket has none), not the fee; `brokerage_fee_krw` is the applied fee and `cap_rate_percent` / `applied_rate_percent` are rates. An `agreed_rate_percent` above the cap is clamped to the cap silently (`applied_rate_percent` shows the clamped value).
+- **`korea_lease_safety`** — if both are given, `region` wins over `capital_region`. `official_price_126pct.applicable: false` for `non_apartment` with no `official_price_krw` carries a note about apartments, which is inaccurate for that input *(pending Worker fix)*.
+- **`korea_date_calc`** — `business_days` with `end_date` earlier than `start_date` returns a negative count (`-7`) with `covered: true`; `dday` ignores `add_days`.
+- **`korea_deadlines`** — `total_matched` counts all matches while `items` is capped by `limit` (default 20): the default call returns `total_matched: 35` with 20 items. Do not say "all 35 are listed".
+- **`korea_annual_leave`** — `unused_days` without `monthly_ordinary_wage_krw` returns days only and `pay_note` explains why; the reverse returns `daily_ordinary_wage_krw` only, without a note.
+- **`korea_rent_conversion`** — `deposit_krw: 0` returns zeros; when both `keep_deposit_krw` and `monthly_rent_krw` are given, both `converted_monthly_rent_krw` and `converted_deposit_krw` are returned without a direction flag.
+- **`korea_benefit_match`** — `["AI,장학금"]` (one array item containing a comma) matches literally and returns 0 results; send `["AI", "장학금"]` or the string `"AI,장학금"` *(pending Worker fix)*.
+- **GF `phone_format_validate`** — a local Korean number such as `010-8104-6155` returns the generic E.164 reason; convert to `+821081046155` first. `country_facts` for `UK` returns `status: "unsupported_country"` — use `GB`.
+
 ## Parameters
 
 All date calculations use Asia/Seoul (KST).
