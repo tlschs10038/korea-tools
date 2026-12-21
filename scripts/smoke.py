@@ -65,7 +65,7 @@ KT_CALLS = [
 ]
 GF_CALLS = [
     ("iban_format_validate", {"iban": "DE89370400440532013000"}),
-    ("phone_format_validate", {"phone": "+821081046155"}),
+    ("phone_format_validate", {"phone": "+821012345678"}),
     ("postal_format_validate", {"country_code": "KR", "postal_code": "12000"}),
     ("email_format_validate", {"email": "test@example.com"}),
     ("identifier_checksum_validate", {"kind": "isbn", "value": "9780306406157"}),

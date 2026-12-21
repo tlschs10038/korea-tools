@@ -118,7 +118,7 @@ These are live behaviors measured on 2026-12-21. Read them before summarizing a 
 - **`korea_annual_leave`** — `unused_days` without `monthly_ordinary_wage_krw` returns days only and `pay_note` explains why; the reverse returns `daily_ordinary_wage_krw` only, without a note.
 - **`korea_rent_conversion`** — `deposit_krw: 0` returns zeros; when both `keep_deposit_krw` and `monthly_rent_krw` are given, both `converted_monthly_rent_krw` and `converted_deposit_krw` are returned without a direction flag.
 - **`korea_benefit_match`** — `["AI,장학금"]` (one array item containing a comma) matches literally and returns 0 results; send `["AI", "장학금"]` or the string `"AI,장학금"` *(pending Worker fix)*.
-- **GF `phone_format_validate`** — a local Korean number such as `010-8104-6155` returns the generic E.164 reason; convert to `+821081046155` first. `country_facts` for `UK` returns `status: "unsupported_country"` — use `GB`.
+- **GF `phone_format_validate`** — a local Korean number such as `010-0000-0000` returns the generic E.164 reason; convert to `+82100000000` first. `country_facts` for `UK` returns `status: "unsupported_country"` — use `GB`.
 
 ## Parameters
 
