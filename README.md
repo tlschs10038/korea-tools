@@ -1,9 +1,10 @@
 # Korea Tools
 
-Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean deadline, net salary, income tax, benefit-matching, car/housing tax, unemployment benefit, minimum wage, severance pay, annual leave, holiday, and VAT tools for AI assistants.
+Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean calculators and data tools for AI assistants: contest/grant deadlines, benefit matching, net salary, income/year-end/capital-gains/marriage tax, car/property/acquisition tax, unemployment benefit, minimum wage, severance pay, annual leave, holidays/business days, VAT, loan, savings, rent conversion, brokerage fee, social insurance, jeonse lease safety, and graduate student pay.
 
-- Version: 0.6.1 (14 tools)
+- Version: 0.7.4 (24 tools)
 - Remote MCP endpoint: https://korea-tools.tlschs10038.workers.dev/mcp
+- Companion MCP: Global Format Tools — https://global-format-tools.tlschs10038.workers.dev/mcp (v0.1.5, 7 tools)
 - Transport: Streamable HTTP (stateless JSON-RPC 2.0)
 - Auth: none — free, no sign-up
 - MCP Registry: `io.github.tlschs10038/korea-tools`
@@ -11,24 +12,34 @@ Korea Tools MCP server — a remote Model Context Protocol (MCP) server providin
 - License: [MIT](LICENSE)
 - Repository: https://github.com/tlschs10038/korea-tools
 
-## Tools (14)
+## Tools (24)
 
 | Tool | Description |
 | --- | --- |
-| `korea_deadlines` | Find upcoming Korean contest, grant, and developer-benefit deadlines with source links (`days_left`, `next_action`). Past deadlines are excluded; rolling items can be included. |
+| `korea_deadlines` | Find upcoming Korean contest, grant, and developer-benefit deadlines with source links (`days_left`, `next_action`), sorted by nearest deadline. Past deadlines are excluded; rolling items can be included. |
 | `korea_net_salary` | Calculate 2026 Korean monthly net (take-home) salary from gross pay (four social insurances and income tax). |
 | `korea_income_tax` | Estimate Korean income tax: year-end settlement (`year_end`) or comprehensive income tax (`comprehensive`, with local income tax and prepaid tax deduction). |
-| `korea_benefit_match` | Match a profile (student, graduate student, developer, founder, youth; interests; age) to Korean grants, contests, and developer benefits as candidates, not an eligibility decision. |
-| `korea_car_tax` | Calculate annual Korean automobile tax for a private passenger car (displacement brackets, vehicle-age reduction, local education tax, January prepayment discount, EV flat rate). |
+| `korea_benefit_match` | Match a profile (student, graduate student, developer, founder, youth, small business owner, researcher; interests; age) to Korean grants, contests, and developer benefits as keyword-based candidates, not an eligibility decision. |
+| `korea_car_tax` | Calculate annual Korean automobile tax for a private passenger car (displacement brackets, vehicle-age reduction, local education tax, January prepayment discount, EV/hydrogen flat rate). |
 | `korea_deadline_digest` | Weekly/monthly digest of Korean contest, grant, and developer-benefit deadlines grouped by urgency (`closing_within_7d`, `closing_8_to_14d`, `closing_15_to_30d`, `closing_31_to_90d`, `rolling_no_deadline`), with counts and top items per bucket. The window runs from 1 to 90 days (`days`, default 30). |
 | `korea_holidays` | List Korean public holidays for 2026–2027 (including substitute holidays) or count business days between two dates. Dates must be real calendar dates, and business-day counts are limited to the 2026-01-01–2027-12-31 range. Temporary holidays and election days are not included. |
 | `korea_vat` | Calculate Korean VAT (10%) from a supply amount or reverse-calculate it from a total (general taxation simple calculation). |
 | `korea_property_tax` | Estimate 2026 Korean housing property tax (재산세) from the official assessed price (공시가격), with the single-home ratio/rate special case, urban-area tax, local education tax, and July/September installments. |
-| `korea_acquisition_tax` | Estimate Korean housing acquisition tax (주택 취득세) for an individual purchase: 1–3% basic rate formula, 8%/12% multi-home heavy rates, local education tax, and rural special tax over 85 m². |
+| `korea_acquisition_tax` | Estimate Korean housing acquisition tax (주택 취득세) for an individual or corporate purchase: 1–3% basic rate formula, 8%/12% multi-home heavy rates, local education tax, rural special tax over 85 m², and a 12% corporation rate. |
 | `korea_unemployment` | Estimate 2026 Korean unemployment benefit (실업급여 구직급여): daily amount with cap/floor, benefit days by age and insured years, and total. Eligibility itself is not judged. |
 | `korea_minimum_wage` | Korean minimum wage for 2026 (10,320 KRW) and 2027 (10,700 KRW) and weekly holiday pay (최저임금·주휴수당) with monthly conversion. |
 | `korea_severance` | Estimate Korean statutory severance pay (퇴직금) and retirement income tax (퇴직소득세, net after tax) from hire date, last working day, and monthly salary. |
 | `korea_annual_leave` | Calculate Korean statutory annual leave days (연차, 근로기준법 제60조) from years of service and attendance rate, plus unused-leave pay (연차수당) when ordinary wage and unused days are given. |
+| `korea_loan` | Loan repayment schedule (대출 상환): equal payment (`equal`), equal principal (`principal`), or bullet (`bullet`), with monthly payment, total interest, and yearly schedule. |
+| `korea_savings` | Estimate deposit or installment savings maturity after 15.4% interest income tax (예금·적금 만기), with simple or monthly compound interest and an optional pre-tax view. |
+| `korea_rent_conversion` | Convert a Korean jeonse deposit to monthly rent and back (전월세 전환율·법정 상한), with a legal cap check. |
+| `korea_brokerage` | Calculate the Korean housing brokerage fee cap (부동산 중개보수 상한) for a sale or lease, with an optional agreed rate within the cap and VAT. |
+| `korea_marriage_tax_credit` | Estimate the Korean marriage tax credit (혼인세액공제, 2024–2026 filings, up to 500,000 KRW per spouse, one-time per lifetime). |
+| `korea_capital_gains_tax` | Simplified Korean housing capital gains tax estimate (양도소득세 간이, not tax advice). |
+| `korea_social_insurance` | Korean four major insurance premiums only, worker + employer (4대보험료만, 산재 제외). Take-home pay: `korea_net_salary`. |
+| `korea_year_end_settlement` | Detailed simplified Korean year-end settlement with credit card, debit/cash receipt, traditional market, public transit, pension/IRP, rent, child, and housing-subscription credits (연말정산 간이 상세·환급). |
+| `korea_lease_safety` | Simplified jeonse safety ratios and HUG numeric criteria, including the official-price 126% rule for non-apartments (전세 보증금 위험·안전진단 간이, not a guarantee). |
+| `korea_grad_pay` | Simplified Korean graduate student pay: work, other (8.8% withholding), and exempt scholarship income, withholding, May settlement, and EITC estimate (대학원생 인건비·연구비 간이). |
 
 ## Parameters
 
@@ -40,7 +51,7 @@ All date calculations use Asia/Seoul (KST).
 | `korea_net_salary` | `monthly_gross_krw` (number, minimum 1) | `dependents` (integer 1–20, default 1, includes self), `tax_free_meal_krw` (number 0–200000, default 0) |
 | `korea_income_tax` | `mode` (`year_end` \| `comprehensive`) | `annual_gross_krw` (number, minimum 1, `year_end`), `dependents` (integer 1–20, default 1, `year_end`), `taxable_income_krw` (number, minimum 0, `comprehensive`; tax base after deductions, not total income), `tax_credit_krw` (number, minimum 0, default 0, `comprehensive`), `prepaid_tax_krw` (number, minimum 0; `balance_krw` is `null` if omitted) |
 | `korea_benefit_match` | — | `profile` (string), `interests` (string[], max 20 items), `age` (integer 0–150), `within_days` (integer 0–365), `limit` (integer 1–30, default 10) |
-| `korea_car_tax` | `displacement_cc` (number 1–20000, for `ice`) | `vehicle_type` (`ice` \| `ev`, default `ice`), `first_registered_year` (integer 1950–2100), `basis_year` (integer 2000–2100, default current year KST) |
+| `korea_car_tax` | — | `vehicle_type` (`ice` \| `ev`, default `ice`), `displacement_cc` (number 1–20000, required for `ice`), `first_registered_year` (integer 1950–2100), `basis_year` (integer 2000–2100, default current year KST) |
 | `korea_deadline_digest` | — | `days` (integer 1–90, default 30), `keyword` (string), `limit_per_bucket` (integer 1–20, default 5) |
 | `korea_holidays` | — | `year` (integer 2026 or 2027, default current year KST), `from` (string `YYYY-MM-DD`, real date), `to` (string `YYYY-MM-DD`, real date), `start_date` (string `YYYY-MM-DD`, real date, with `end_date`), `end_date` (string `YYYY-MM-DD`, real date, after `start_date`; business-day range limited to 2026–2027) |
 | `korea_vat` | `amount_krw` (number, minimum 0) | `amount_type` (`supply` \| `total`, default `supply`) |
@@ -50,22 +61,77 @@ All date calculations use Asia/Seoul (KST).
 | `korea_minimum_wage` | — | `year` (integer 2026 or 2027, default current year KST), `hourly_wage_krw` (number, minimum 0, defaults to the minimum wage), `weekly_hours` (number 0–52, default 40) |
 | `korea_severance` | `start_date` (string `YYYY-MM-DD`, real date, hire date), `end_date` (string `YYYY-MM-DD`, real date, last working day, after `start_date`), `monthly_salary_krw` (number, minimum 1, monthly gross salary) | `annual_bonus_krw` (number, minimum 0, default 0) |
 | `korea_annual_leave` | `service_years` (integer 0–60; 0 if under 1 year) | `attendance_rate_percent` (number 0–100, default 100), `full_attendance_months` (integer 0–11; required when under 1 year or attendance below 80%), `monthly_ordinary_wage_krw` (number, minimum 1, monthly ordinary wage for unused-leave pay), `unused_days` (number 0–366), `daily_hours` (number 1–12, default 8) |
+| `korea_loan` | `principal_krw` (number, minimum 1), `annual_rate_percent` (number 0–100), `months` (integer 1–600) | `repayment_type` (`equal` \| `principal` \| `bullet`, default `equal`) |
+| `korea_savings` | `amount_krw` (number, minimum 1), `months` (integer 1–600), `annual_rate_percent` (number 0–100) | `product` (`deposit` \| `installment`, default `deposit`), `compound` (boolean, default `false`), `taxable` (boolean, default `true`, applies 15.4% interest income tax) |
+| `korea_rent_conversion` | `deposit_krw` (number, minimum 0) | `keep_deposit_krw` (number, minimum 0, default 0), `monthly_rent_krw` (number, minimum 0, default 0, for converting to jeonse), `conversion_rate_percent` (number 0–100, default legal cap), `base_rate_percent` (number 0–20, default 3.25, Bank of Korea base rate as of 2026-11-26) |
+| `korea_brokerage` | — | `kind` (`sale` \| `lease`, default `sale`), `price_krw` (number, minimum 0, `sale`), `deposit_krw` (number, minimum 0, `lease`), `monthly_rent_krw` (number, minimum 0, default 0, `lease`), `agreed_rate_percent` (number 0–10, applied only within the cap), `include_vat` (boolean, default `true`) |
+| `korea_marriage_tax_credit` | `marriage_report_year` (integer 1900–2100) | `self_determined_tax_krw` (number, minimum 0, default 0), `spouse_determined_tax_krw` (number, minimum 0, default 0), `already_used` (`none` \| `self` \| `spouse` \| `both`, default `none`) |
+| `korea_capital_gains_tax` | `sale_price_krw` (number, minimum 1), `acquisition_price_krw` (number, minimum 0), `holding_years` (number 0–100) | `expenses_krw` (number, minimum 0, default 0), `residence_years` (number 0–100, default 0), `houses` (integer 1–20, default 1), `regulated_area_at_sale` (boolean, default `false`), `regulated_area_at_acquisition` (boolean, default `false`) |
+| `korea_social_insurance` | `monthly_pay_krw` (number, minimum 1) | `year` (integer 2026 or 2027, default current year KST), `employer_size` (`under_150` \| `priority_over_150` \| `from_150_to_1000` \| `over_1000`, default `under_150`) |
+| `korea_year_end_settlement` | `annual_gross_krw` (number, minimum 1) | `dependents` (integer 1–20, default 1), `children_9plus` (integer 0–10, default 0), `credit_card_krw`, `debit_card_cash_krw`, `traditional_market_krw`, `public_transit_krw`, `pension_savings_krw`, `irp_krw`, `monthly_rent_krw`, `housing_subscription_krw` (numbers, minimum 0, default 0), `rent_months` (integer 0–12, default 0), `homeless_householder` (boolean, default `false`), `prepaid_tax_krw` (number, minimum 0; `balance_krw` is `null` if omitted) |
+| `korea_lease_safety` | `deposit_krw` (number, minimum 1), `market_price_krw` (number, minimum 1) | `senior_claim_krw` (number, minimum 0, default 0), `official_price_krw` (number, minimum 0, default 0; used for the 126% rule on non-apartments), `housing_type` (`apartment` \| `non_apartment`, default `apartment`), `capital_region` (boolean, default `true`), `region` (`seoul` \| `metro` \| `city` \| `etc`, default `seoul`) |
+| `korea_grad_pay` | — | `monthly_work_krw`, `monthly_other_krw` (8.8% withholding), `monthly_exempt_scholarship_krw` (numbers, minimum 0, default 0), `dependents` (integer 1–20, default 1), `employment_insurance` (boolean, default `true`), `household` (`single` \| `single_earner` \| `dual`, default `single`), `assets_under_240m_krw` (boolean, default `true`) |
 
 ## Notes and limitations
 
-- **Input validation** — Tool schemas declare `minimum`, `maximum`, and `default` where applicable. Out-of-range arguments, unknown `category` values, and nonexistent dates (for example 2027-02-30) are rejected with an error message that includes an example valid call.
-- **`korea_deadlines`, `korea_benefit_match`, `korea_deadline_digest`** — Deadline and benefit lists come from the curated data at https://tlschs10038.github.io/ (feed last verified 2026-12-20). Always re-check the deadline, amount, and eligibility at the original source URL before applying. `korea_benefit_match` is keyword-based candidate matching, not an eligibility determination. `korea_deadline_digest` covers a 1–90 day window (default 30) and groups results into `closing_within_7d`, `closing_8_to_14d`, `closing_15_to_30d`, `closing_31_to_90d`, and `rolling_no_deadline`.
+- **Input validation** — Tool schemas declare `minimum`, `maximum`, and `default` where applicable. Out-of-range arguments, unknown enum values, and nonexistent dates (for example 2027-02-30) are rejected with an error message that includes the allowed values and an example valid call. Common formatting variants (full-width digits, `₩`/`KRW`, underscores in numbers, a leading `+`, yes/y/1 booleans, Korean dates, comma-separated interests) are normalized.
+- **`korea_deadlines`, `korea_benefit_match`, `korea_deadline_digest`** — Deadline and benefit lists come from the curated data at https://tlschs10038.github.io/ (feed last verified 2026-12-20). Always re-check the deadline, amount, and eligibility at the original source URL before applying. `korea_deadlines` returns a plain list sorted by nearest deadline; `korea_benefit_match` is keyword-based candidate matching, not an eligibility determination. `korea_deadline_digest` covers a 1–90 day window (default 30) and groups results into `closing_within_7d`, `closing_8_to_14d`, `closing_15_to_30d`, `closing_31_to_90d`, and `rolling_no_deadline`.
 - **`korea_net_salary`** — Annualized simulation, not the Korean simplified withholding tax table (간이세액표); actual withholding may differ.
 - **`korea_income_tax`** — Simplified estimate that does not include special deductions (credit card, medical, pension savings, etc.). If `prepaid_tax_krw` is omitted, `balance_krw` is `null` and is not treated as zero.
 - **`korea_car_tax`** — Private non-commercial passenger car only. Installments in June and December; January prepayment discount is about 4.58%; EV/hydrogen vehicles are a flat 130,000 KRW per year. Check the actual bill on WETAX (위택스).
 - **`korea_holidays`** — Fact data based on the Regulations on Public Holidays of Government Offices (관공서의 공휴일에 관한 규정) and the calendar (월력요항). Temporary holidays (임시공휴일) and election days are not included; business-day counts exclude weekends and 2026–2027 public holidays. Date arguments must be real calendar dates, and business-day counts are supported only within 2026-01-01–2027-12-31.
 - **`korea_vat`** — General 10% VAT simple calculation; simplified taxation (간이과세), exemptions, zero-rate, and deemed input tax (의제매입) are not reflected. Confirm on Hometax before filing.
 - **`korea_property_tax`** — 2026 housing property tax estimate only. Fire-service local resource tax (소방분 지역자원시설세), municipal ordinance adjustments, and reliefs are not reflected. The single-home ratio/rate special case (1세대1주택 특례) is not confirmed to be extended beyond 2026, so do not use it for 2027 bills. Check the actual bill on WETAX.
-- **`korea_acquisition_tax`** — Simple calculation for an individual's paid purchase of a house. Temporary two-home, inheritance, gift, and first-time-homebuyer reductions/exceptions, high-value home surcharges, and officetels are not reflected. Rural special tax applies only when the exclusive area exceeds 85 m² (the eup/myeon 100 m² exception is not reflected). Check with WETAX or the local government before filing.
+- **`korea_acquisition_tax`** — Simple calculation for a purchase of a house. Temporary two-home, inheritance, gift, and first-time-homebuyer reductions/exceptions, high-value home surcharges, and officetels are not reflected. Rural special tax applies only when the exclusive area exceeds 85 m² (the eup/myeon 100 m² exception is not reflected). Check with WETAX or the local government before filing.
 - **`korea_unemployment`** — 2026 estimate only (average monthly gross wage for the last 3 months, converted at 92 days). Eligibility itself (involuntary separation, 180+ insured days, etc.), benefit days for persons with disabilities, waiting period, and early reemployment reductions are not judged. Confirm on Work24 (고용24).
 - **`korea_minimum_wage`** — Weekly holiday pay assumes 15+ hours per week and full attendance. Probation reductions, industry exceptions, and bonus/welfare inclusion rules are not reflected. Minimum wage figures are published fact data; confirm with the Ministry of Employment and Labor.
 - **`korea_severance`** — Simplified statutory severance pay (DB / severance-pay system): daily average wage (or the ordinary wage if higher) × 30 × service days / 365, with retirement income tax per the Income Tax Act Article 48 deduction table. Annual bonus is reflected as 3/12 of the annual amount in the last 3 months' wages. Annual-leave pay and performance-bonus payment timing, interim settlements, DC-plan investment returns, and IRP tax deferral are not reflected. Confirm the actual payout with the company rules and retirement pension contract.
 - **`korea_annual_leave`** — Simplified calculation under the Labor Standards Act Article 60 on a hire-date basis, assuming a workplace with 5+ employees and 15+ hours per week. Fiscal-year-based operation, proportional reduction for leave of absence or reduced hours, exemption of unused-leave pay under the leave-use promotion rule (Article 61), and the statute of limitations are not reflected; check the employment rules and the Ministry of Employment and Labor. Unused-leave pay (pre-tax) = daily ordinary wage (monthly ordinary wage / 209 × daily scheduled hours) × unused days; it may differ if the employment rules use the average wage.
+- **`korea_loan`** — Simple repayment math for a fixed-rate loan over the full term; fees, prepayment penalties, rate changes, and taxes are not reflected. Check the lender's actual repayment schedule.
+- **`korea_savings`** — Simple deposit/installment maturity calculation; 15.4% interest income tax is applied by default (`taxable: false` shows the pre-tax amount). Preferential rates and early-withdrawal penalties are not reflected. Confirm the product terms with the financial institution.
+- **`korea_rent_conversion`** — Uses the statutory conversion cap unless `conversion_rate_percent` is given; the default base rate is the Bank of Korea base rate of 3.25% (as of 2026-11-26). Check the current base rate and regional rules before relying on the cap.
+- **`korea_brokerage`** — Caps only; `agreed_rate_percent` is applied only within the cap. Check local ordinances and the actual brokerage contract.
+- **`korea_marriage_tax_credit`** — For marriages reported in 2024–2026, one-time per lifetime, up to 500,000 KRW per spouse; `already_used` reflects prior use. Confirm the National Tax Service guidance before filing.
+- **`korea_capital_gains_tax`** — Simplified estimate only, not tax advice; deductions, exemptions, surcharges, and special cases are not fully reflected. Check Hometax or a tax professional.
+- **`korea_social_insurance`** — Four major insurances only (industrial accident insurance excluded). Rates vary by year and workplace size; confirm with the National Pension Service and the Health Insurance Service.
+- **`korea_year_end_settlement`** — Simplified estimate covering credit card, debit/cash receipt, traditional market, public transit, pension/IRP, rent, child, and housing-subscription credits; other deductions and credits (medical, education, insurance, etc.) are not included. Confirm on Hometax.
+- **`korea_lease_safety`** — Simplified ratio and HUG numerical criteria check, not a guarantee decision. The 126% official-price rule applies to non-apartments. Check HUG and the actual register before signing.
+- **`korea_grad_pay`** — Simplified estimate of graduate student income (work, other income at 8.8% withholding, exempt scholarship), withholding, May settlement, and EITC; actual withholding and eligibility depend on the payer and household circumstances. Confirm on Hometax.
+
+## Response receipts
+
+Every successful result includes:
+
+- `note` — plain-language caveat for the result
+- `source_page` — official or reference page to verify
+- `receipt` — `{id, as_of}` where `as_of` is the Asia/Seoul date
+
+Cite a result as a footnote with the tool name, date checked, receipt id, and source page, for example:
+
+`Korea Tools korea_net_salary 2026-12-21 kt-1a2b3c4d <source_page>`
+
+Re-calling with the same input returns the same `id` while the data and rates are unchanged; a different `id` means the result changed. The `id` is a short fingerprint of the result — it encodes no input, and nothing is stored.
+
+## Companion MCP: Global Format Tools
+
+A separate free, no-auth MCP server for global format/checksum validation and basic country facts.
+
+- Endpoint: https://global-format-tools.tlschs10038.workers.dev/mcp
+- Version: 0.1.5 (7 tools)
+- Transport: Streamable HTTP (stateless JSON-RPC 2.0)
+- Root metadata: https://global-format-tools.tlschs10038.workers.dev/
+
+| Tool | Description |
+| --- | --- |
+| `iban_format_validate` | Validate IBAN format, country length, and mod-97 checksum only (`iban`). |
+| `phone_format_validate` | Validate international phone number E.164 shape and recognize the calling code only (`phone`). |
+| `postal_format_validate` | Validate postal code pattern for supported countries only (`country_code`, `postal_code`). |
+| `email_format_validate` | Validate email address syntax only (`email`). |
+| `identifier_checksum_validate` | Validate format/checksum for ISIN, LEI, GTIN (8/12/13/14), or ISBN (10/13) only (`kind`, `value`). |
+| `country_facts` | Basic static facts for supported countries: ISO codes, currency, and calling code (`country_code`). |
+| `business_days` | Count weekdays between dates or add business days, excluding weekends only — public holidays are **not** included (`start_date`, `end_date` or `add_days` -366..366). For Korean public holidays use `korea_holidays`. |
+
+Format/checksum validation only: results never prove existence, issuance, ownership, or usability. Inputs are not stored; identifier responses are masked. Do not send secrets or full payment credentials.
 
 ## Connect
 
@@ -76,15 +142,23 @@ Open **Settings → Connectors → Add custom connector** and enter:
 - Name: `Korea Tools`
 - URL: `https://korea-tools.tlschs10038.workers.dev/mcp`
 
+For the companion server, add a second custom connector:
+
+- Name: `Global Format Tools`
+- URL: `https://global-format-tools.tlschs10038.workers.dev/mcp`
+
 ### Cursor
 
-Add the server to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
+Add the servers to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 
 ```json
 {
   "mcpServers": {
     "korea-tools": {
       "url": "https://korea-tools.tlschs10038.workers.dev/mcp"
+    },
+    "global-format-tools": {
+      "url": "https://global-format-tools.tlschs10038.workers.dev/mcp"
     }
   }
 }
@@ -92,7 +166,7 @@ Add the server to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 
 ### Any Streamable HTTP MCP client
 
-The endpoint speaks JSON-RPC 2.0 over Streamable HTTP and is stateless. No authentication, API key, or local installation is required.
+The endpoints speak JSON-RPC 2.0 over Streamable HTTP and are stateless. No authentication, API key, or local installation is required.
 
 ```bash
 curl -s https://korea-tools.tlschs10038.workers.dev/mcp \
@@ -103,16 +177,23 @@ curl -s https://korea-tools.tlschs10038.workers.dev/mcp \
 
 ## Endpoint
 
-The server is hosted on Cloudflare Workers and is accessible as a remote MCP server over HTTPS. `GET https://korea-tools.tlschs10038.workers.dev/` returns service metadata (name, version, tool names, data source, and feed last-verified date). It is stateless and requires no authentication or local installation.
+The servers are hosted on Cloudflare Workers and are accessible as remote MCP servers over HTTPS. `GET https://korea-tools.tlschs10038.workers.dev/` returns service metadata (name, version, tool names, data source, feed last-verified date, and receipt format). `GET https://global-format-tools.tlschs10038.workers.dev/` returns the companion server's metadata. Both are stateless and require no authentication or local installation.
 
 ## Privacy
 
-- Do not send personal information in tool inputs. Inputs are used only to compute the response and are not stored on the server.
+- Do not send personal information (names, resident/business numbers, account numbers) in tool inputs. Inputs are used only to compute the response and are not stored by either server.
 - Usage statistics count only the tool name, not arguments or personal data.
 - No account, sign-up, or login is required.
+- Platform connection metadata is subject to Cloudflare policy.
+- Questions or correction requests: https://github.com/tlschs10038/korea-tools/issues (public tracker — never post personal information there).
 
 ## Version history
 
+- **0.7.4** — Current release (24 tools): deadline, benefit, tax, wage, housing, loan/savings, social insurance, lease safety, and graduate student pay tools, with a receipt on every result.
+- **0.7.3** — Per-result decision receipt (`receipt` `{id, as_of}`) with `note` and `source_page` for citation.
+- **0.7.2** — Argument recovery improvements (full-width digits, `₩`/`KRW`, underscores, leading `+`, scientific notation, yes/y/1 booleans, Korean dates, comma-separated interests), clearer tool selection, and explicit nearest-deadline sorting for `korea_deadlines`.
+- **0.7.1** — Argument recovery improvements and clearer tool descriptions.
+- **0.7.0** — Expanded to 24 tools: added `korea_loan`, `korea_savings`, `korea_rent_conversion`, `korea_brokerage`, `korea_marriage_tax_credit`, `korea_capital_gains_tax`, `korea_social_insurance`, `korea_year_end_settlement`, `korea_lease_safety`, and `korea_grad_pay`.
 - **0.6.1** — Hardened validation and AI-facing metadata: strict `YYYY-MM-DD` date validation for `korea_holidays` and `korea_severance` (nonexistent dates such as 2027-02-30 are rejected; business-day counts are limited to 2026–2027), schema `minimum`/`maximum`/`default` and `category` enum in `tools/list`, error messages with example calls, `initialize` protocol negotiation with server instructions, and a `closing_31_to_90d` bucket in `korea_deadline_digest`.
 - **0.6.0** — Added `korea_severance` and `korea_annual_leave` (14 tools total).
 - **0.5.0** — Added `korea_property_tax`, `korea_acquisition_tax`, `korea_unemployment`, and `korea_minimum_wage` (12 tools total).
