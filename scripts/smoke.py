@@ -81,6 +81,8 @@ KT_ERRORS = [
     ("korea_nonexistent_tool", {}, "unknown tool"),
     ("korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "bogus"}, "unknown enum value"),
     ("korea_date_calc", {"mode": "business_days", "start_date": "2026-01-01", "add_days": 1001}, "range exceeded"),
+    ("korea_date_calc", {"mode": "business_days", "start_date": "2026-12-31", "end_date": "2026-12-21"}, "end_date before start_date"),
+    ("korea_rent_conversion", {"deposit_krw": 0}, "zero conversion amount"),
 ]
 GF_ERRORS = [
     ("business_days", {"start_date": "2027-02-30", "end_date": "2027-03-02"}, "nonexistent date"),
@@ -106,10 +108,17 @@ KT_AI_OK = [
     ("korea_property_tax", {"official_price_krw": 500000000, "single_home": "yes"}, "yes as boolean"),
     ("korea_loan", {"principal_krw": 100000000, "annual_rate_percent": "4.5%", "months": "360"}, "percent sign and numeric string"),
     ("korea_benefit_match", {"interests": "AI,장학금"}, "comma-separated interests string"),
+    ("korea_holidays", {"from": "20261221", "to": "20261231"}, "compact dates on from/to"),
+    ("korea_holidays", {"start_date": "2026-1-5", "end_date": "2026-1-10"}, "non-padded dates"),
+    ("korea_benefit_match", {"interests": ["AI,장학금"]}, "comma-joined array item"),
+    ("korea_deadlines", {"within_days": 14, "compact": True}, "compact deadline list"),
+    ("korea_date_calc", {"mode": "dday", "base_date": "2026-12-21", "target_date": "2026-12-31", "add_days": 3}, "dday ignores add_days with a warning"),
 ]
 GF_AI_OK = [
     ("identifier_checksum_validate", {"kind": "ISBN", "value": "978-0-306-40615-7"}, "uppercase enum + hyphenated ISBN"),
     ("country_facts", {"country_code": "kr"}, "lowercase country code"),
+    ("country_facts", {"country_code": "UK"}, "UK alias resolved to GB"),
+    ("business_days", {"start_date": "2026-1-5", "end_date": "2026-1-10"}, "non-padded dates"),
     ("postal_format_validate", {"country_code": "KOR", "postal_code": "12000"}, "alpha-3 country code"),
     ("business_days", {"start_date": "20261221", "end_date": "20261231"}, "compact dates"),
     ("iban_format_validate", {"iban": "de89 3704 0044 0532 0130 00"}, "lowercase + spaces"),
@@ -124,7 +133,6 @@ KT_AI_ERRORS = [
     ("korea_income_tax", {"mode": "연말정산", "annual_gross_krw": 40000000}, ["가능한 값: year_end | comprehensive"], "Korean enum label lists allowed values"),
     ("korea_car_tax", {"vehicle_type": "전기차"}, ["가능한 값: ice | ev"], "enum error lists values"),
     ("korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "parent"}, ["spouse | ascendant | descendant | relative | other"], "enum error lists values"),
-    ("korea_holidays", {"from": "20261221", "to": "20261231"}, ["YYYY-MM-DD"], "from/to reject compact dates with the expected format"),
     ("korea_date_calc", {"mode": "business_days", "start_date": "2026-12-24", "end_date": "2026-12-31", "add_days": 3}, ["하나만", "예:"], "end_date and add_days together is rejected"),
     ("korea_date_calc", {"mode": "man_age", "birth_date": "2030-01-01", "ref_date": "2026-12-21"}, ["미래", "예:"], "future birth_date is rejected with an example"),
     ("korea_brokerage", {}, ["거래금액이 0입니다", "예:"], "empty brokerage explains what to pass"),
@@ -395,10 +403,13 @@ def main():
     check(isinstance(d.get("items"), list) and len(d["items"]) <= 20 and d.get("total_matched", 0) >= len(d["items"]), "deadlines default: items <= limit, total_matched >= items")
     r = call(KT, "korea_date_calc", {"mode": "business_days", "start_date": "2026-12-24", "end_date": "2026-12-31"})
     d = json.loads(r["text"]) if not r["is_error"] else {}
-    check("시작일 제외" in str(d.get("note", "")), "date_calc business_days note documents start-date exclusion")
+    check("모두 포함" in str(d.get("note", "")) and d.get("inclusive") is True and d.get("business_days") == 5, "date_calc business_days includes both dates (8 days -> 5)")
     r = call(KT, "korea_holidays", {"start_date": "2026-12-21", "end_date": "2026-12-31"})
     d = json.loads(r["text"]) if not r["is_error"] else {}
-    check(d.get("total_days") == 11 and d.get("business_days") == 8, "holidays business_days includes both end dates (11 days -> 8)")
+    check(d.get("total_days") == 11 and d.get("business_days") == 8 and d.get("inclusive") is True, "holidays business_days includes both end dates (11 days -> 8)")
+    r = call(KT, "korea_date_calc", {"mode": "business_days", "start_date": "2026-12-21", "end_date": "2026-12-31"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("business_days") == 8 and d.get("counting") == "both_endpoints_included" and d.get("total_days") == 11, "date_calc matches korea_holidays count (8) with inclusive total_days (11)")
     r = call(GF, "email_format_validate", {"email": "not-an-email"})
     d = json.loads(r["text"]) if not r["is_error"] else {}
     check(not r["is_error"] and d.get("status") == "invalid_format" and d.get("valid_format") is False and bool(d.get("reason")), "GF invalid input is a normal result with valid_format false")
@@ -422,6 +433,113 @@ def main():
     missing = [name for name in list(kt_live) + list(gf_live) if f"`{name}`" not in sel]
     check(not missing, "quick selection table covers all live tools", ", ".join(missing[:5]))
 
+    print("v0.8.1 audit fixes (P0/P1/P2)")
+    # P0-1: three KT conventions + GF agree on both-endpoints-included for 2026-12-21..12-31
+    r = call(KT, "korea_date_calc", {"mode": "dday", "base_date": "2026-12-21", "target_date": "2026-12-31"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("business_days") == 8 and d.get("inclusive") is True, "P0-1 dday.business_days = 8 inclusive")
+    r = call(GF, "business_days", {"start_date": "2026-12-21", "end_date": "2026-12-31"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("business_days_inclusive") == 9 and d.get("inclusive") is True and d.get("counting") == "both_endpoints_included", "P0-1 GF business_days = 9 inclusive, weekends only")
+    # P0-2: capital gains residence requirement
+    base = {"sale_price_krw": 800000000, "acquisition_price_krw": 500000000, "holding_years": 5}
+    r = call(KT, "korea_capital_gains_tax", base)
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("exemption_assumed") is True and d.get("residence_requirement_required") is False and isinstance(d.get("warnings"), list) and len(d.get("warnings", [])) > 0, "P0-2 capital gains without residence: exemption assumed only with a warning")
+    r = call(KT, "korea_capital_gains_tax", dict(base, residence_years=1, regulated_area_at_acquisition=True))
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("exemption_assumed") is False and d.get("residence_requirement_met") is False and d.get("total_tax_krw", 0) > 0 and "기본세율" == d.get("kind"), "P0-2 regulated-area acquisition with residence < 2 years is taxed")
+    r = call(KT, "korea_capital_gains_tax", dict(base, residence_years=2, regulated_area_at_acquisition=True))
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("exemption_assumed") is True and d.get("residence_requirement_met") is True and d.get("total_tax_krw") == 0 and not d.get("warnings"), "P0-2 residence >= 2 years is tax-free with no warning")
+    # P0-3: children_9plus cap is echoed and warned
+    r = call(KT, "korea_year_end_settlement", {"annual_gross_krw": 50000000, "dependents": 1, "children_9plus": 1})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("children_9plus") == 0 and d.get("children_9plus_input") == 1 and len(d.get("warnings", [])) > 0, "P0-3 children_9plus capped at dependents-1 with a warning")
+    r = call(KT, "korea_year_end_settlement", {"annual_gross_krw": 50000000, "dependents": 4, "children_9plus": 2})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("children_9plus") == 2 and d.get("child_credit_krw") == 550000 and not d.get("warnings"), "P0-3 children within dependents-1 credited (550,000)")
+    # P1-4: rent credit warning and full credit
+    r = call(KT, "korea_year_end_settlement", {"annual_gross_krw": 40000000, "monthly_rent_krw": 500000})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("rent_credit_krw") == 0 and any("rent_months" in w for w in d.get("warnings", [])), "P1-4 rent without rent_months warns")
+    r = call(KT, "korea_year_end_settlement", {"annual_gross_krw": 40000000, "monthly_rent_krw": 500000, "rent_months": 12, "homeless_householder": True})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("rent_credit_krw") == 1020000 and not d.get("warnings"), "P1-4 rent credit applied (1,020,000)")
+    # P1-5: from/to normalization
+    r = call(KT, "korea_holidays", {"from": "20261221", "to": "20261231"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(not r["is_error"] and d.get("count") == 1 and d.get("holidays", [{}])[0].get("date") == "2026-12-25", "P1-5 korea_holidays from/to compact dates normalized")
+    r = call(KT, "korea_holidays", {"from": "2026-1-5", "to": "2026-1-10"})
+    check(not r["is_error"], "P1-5 korea_holidays non-padded dates accepted")
+    # P1-6: interests split
+    r = call(KT, "korea_benefit_match", {"interests": ["AI,장학금"]})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("total_matched") == 17 and d.get("interests") == ["AI", "장학금"], "P1-6 comma-joined array item split (17 matches)")
+    # P1-7: gift tax_basis and warnings
+    r = call(KT, "korea_gift_tax", {"gift_amount_krw": 50000000, "relation": "ascendant"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("tax_basis") == "deduction_covers_all" and d.get("no_tax") is False, "P1-7 gift 50M -> tax_basis deduction_covers_all")
+    r = call(KT, "korea_gift_tax", {"gift_amount_krw": 50000001, "relation": "ascendant"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("tax_basis") == "below_threshold" and d.get("no_tax") is True, "P1-7 gift 50M+1 -> tax_basis below_threshold")
+    r = call(KT, "korea_gift_tax", {"gift_amount_krw": 100000000, "relation": "descendant", "marriage_gift": True})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("marriage_applied") is False and len(d.get("warnings", [])) > 0, "P1-7 marriage_gift on descendant warns")
+    r = call(KT, "korea_gift_tax", {"gift_amount_krw": 300000000, "relation": "ascendant", "skip_generation": True, "parent_deceased": True})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("skip_generation_waived_by_parent_deceased") is True and len(d.get("warnings", [])) > 0, "P1-7 deceased-parent generation-skip waiver flagged")
+    # P1-8: brokerage clamp
+    r = call(KT, "korea_brokerage", {"kind": "sale", "price_krw": 500000000, "agreed_rate_percent": 0.5})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("applied_rate_percent") == 0.4 and d.get("agreed_rate_clamped") is True and d.get("applied_reason") == "agreed_above_cap_clamped", "P1-8 brokerage agreed rate clamped and flagged")
+    r = call(KT, "korea_brokerage", {"kind": "sale", "price_krw": 50000000})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("statutory_max_fee_krw") == 800000, "P1-8 brokerage statutory_max_fee_krw = 800000 for 50M sale")
+    # P1-9: lease safety note and conflicting region warning
+    r = call(KT, "korea_lease_safety", {"deposit_krw": 300000000, "market_price_krw": 400000000, "housing_type": "non_apartment"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    note = str(((d.get("hug_numeric_checks") or {}).get("official_price_126pct") or {}).get("note", ""))
+    check("official_price_krw" in note and "아파트는" not in note, "P1-9 non-apartment 126% note asks for official_price_krw")
+    r = call(KT, "korea_lease_safety", {"deposit_krw": 300000000, "market_price_krw": 400000000, "capital_region": False, "region": "seoul"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(len(d.get("warnings", [])) > 0 and d.get("capital_region_input") is False and d.get("region") == "seoul", "P1-9 conflicting region/capital_region warns, region wins")
+    # P2: date_calc warnings/errors, deadlines, annual leave, rent conversion, gift waive
+    r = call(KT, "korea_date_calc", {"mode": "dday", "base_date": "2026-12-21", "target_date": "2026-12-31", "add_days": 3})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("warnings") == ["add_days는 mode=dday에서 무시됩니다."], "P2-11 dday ignores add_days with a warning")
+    r = call(KT, "korea_date_calc", {"mode": "business_days", "start_date": "2026-12-31", "end_date": "2026-12-21"})
+    check(r["is_error"] and "end_date는 start_date 이후" in r["text"] and "예:" in r["text"], "P2-11 end_date before start_date is an error with an example")
+    r = call(KT, "korea_deadlines", {})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("returned") == 20 and d.get("has_more") is True and d.get("total_matched", 0) >= 20, "P2-12 deadlines returned/has_more flags")
+    r = call(KT, "korea_deadlines", {"within_days": 14, "compact": True})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(not r["is_error"] and d.get("items") and set(d["items"][0].keys()) == {"title", "deadline", "url"}, "P2-12 compact deadlines return title/deadline/url only")
+    r = call(KT, "korea_annual_leave", {"service_years": 5, "monthly_ordinary_wage_krw": 3000000})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("unused_leave_pay_krw") is None and "unused_days" in str(d.get("pay_note", "")), "P2-13 annual_leave explains missing unused_days")
+    r = call(KT, "korea_rent_conversion", {"deposit_krw": 0})
+    check(r["is_error"] and "예:" in r["text"], "P2-14 zero rent conversion is an error with an example")
+    r = call(KT, "korea_rent_conversion", {"deposit_krw": 300000000, "keep_deposit_krw": 50000000})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("direction") == "jeonse_to_monthly", "P2-14 rent conversion direction field")
+    r = call(KT, "korea_holidays", {"start_date": "2025-12-21", "end_date": "2026-01-05"})
+    check(r["is_error"] and "예:" in r["text"], "P2-15 out-of-range holidays error carries an example")
+    # GF v0.1.7
+    r = call(GF, "phone_format_validate", {"phone": "010-0000-0000"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("valid_format") is False and "E.164" in str(d.get("hint", "")), "P2-16 GF phone national number hint")
+    r = call(GF, "country_facts", {"country_code": "UK"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("status") == "ok" and d.get("country_code") == "GB", "P2-16 GF country_facts UK -> GB")
+    r = call(GF, "email_format_validate", {"email": "Name <a@example.com>"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(d.get("hint") == "Extract the bare address before validating.", "P2-16 GF email with display name gives hint")
+    r = call(GF, "email_format_validate", {"email": "a@example.com"})
+    d = json.loads(r["text"]) if not r["is_error"] else {}
+    check(len(str(d.get("disclaimer", ""))) <= 160, "P2-17 GF disclaimer is short")
+
     print()
     if failures:
         print(f"FAILED: {len(failures)} check(s)")
@@ -429,7 +547,7 @@ def main():
     print(f"OK: {len(KT_CALLS)} Korea Tools calls, {len(GF_CALLS)} Global Format Tools calls, "
           f"{len(KT_ERRORS) + len(GF_ERRORS)} error cases, {len(KT_AI_OK) + len(GF_AI_OK)} normalized AI-mistake inputs, "
           f"{len(KT_AI_ERRORS) + len(GF_AI_ERRORS)} self-correcting error messages, "
-          f"response-contract, protocol, schema and README checks passed.")
+          f"v0.8.1/Live audit regression checks, response-contract, protocol, schema and README checks passed.")
     return 0
 
 
