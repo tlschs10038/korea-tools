@@ -2,13 +2,13 @@
 
 Korea Tools MCP server — a remote Model Context Protocol (MCP) server providing practical Korean calculators and data tools for AI assistants: contest/grant deadlines, benefit matching, net salary, income/year-end/capital-gains/marriage tax, car/property/acquisition tax, unemployment benefit, minimum wage, severance pay, annual leave, holidays/business days, VAT, loan, savings, rent conversion, brokerage fee, social insurance, jeonse lease safety, graduate student pay, gift tax, and age/D-day/business-day date calculations.
 
-- Version: 0.8.1 (26 tools)
+- Version: 0.8.18 (26 tools)
 - Remote MCP endpoint: https://korea-tools.tlschs10038.workers.dev/mcp
-- Companion MCP: Global Format Tools — https://global-format-tools.tlschs10038.workers.dev/mcp (v0.1.7, 7 tools)
+- Companion MCP: Global Format Tools — https://global-format-tools.tlschs10038.workers.dev/mcp (v0.1.22, 7 tools)
 - Transport: Streamable HTTP (stateless JSON-RPC 2.0)
 - Auth: none — free, no sign-up
-- MCP Registry: `io.github.tlschs10038/korea-tools`
-- Data source: https://tlschs10038.github.io/ (deadline feed last verified: 2026-12-20)
+- MCP Registry: `io.github.tlschs10038/korea-tools` (latest published entry: 0.8.17; the live endpoint is 0.8.18)
+- Data source: https://tlschs10038.github.io/ (deadline feed last verified: 2026-12-24)
 - License: [MIT](LICENSE)
 - Repository: https://github.com/tlschs10038/korea-tools
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
@@ -97,16 +97,16 @@ If an agent only sees `tools/list` names, descriptions, and schemas, use this ta
 
 ## Response fields and units
 
-- **Universal keys (all 26 tools)** — `note` (caveat), `source_page` (verification page), `receipt` `{id, as_of}` with `as_of` in `YYYY-MM-DD` (Asia/Seoul). Cite as `Korea Tools <tool> <as_of> <receipt.id> <source_page>`; the same input returns the same `receipt.id` while rates and data are unchanged.
+- **Universal keys (all 26 tools)** — `note` (caveat), `source_page` (verification page), `receipt` `{id, as_of}` with `as_of` in `YYYY-MM-DD` (Asia/Seoul), and `human_page` (link for the human user; see **Human handoff: `human_page`**). Cite as `Korea Tools <tool> <as_of> <receipt.id> <source_page>`; the same input returns the same `receipt.id` while rates and data are unchanged.
 - **Units** — KRW fields end with `_krw` (integer won, no commas); rates end with `_percent`; dates are `YYYY-MM-DD` or ISO timestamps; counts have no suffix (`total_days`, `benefit_days`, `total_matched`).
 - **Basis year** — Tax and wage tools return `basis_year` (or `year`) and state the basis in `note`; `korea_minimum_wage` and `korea_social_insurance` default to the current KST year, so pass `year: 2027` explicitly for 2027 figures.
 - **Actionable caveats** — `warnings[]` appears only where the caller must act (for example `korea_income_tax` when `prepaid_tax_krw` is omitted: `balance_krw` is `null`, not zero). `covered: false` on `korea_date_calc` or `dday` means the range leaves the 2026–2027 holiday table. `balance_meaning` explains a `null` balance. Since v0.8.1, warnings also state capped inputs (`children_9plus_input`), credit components that were not applied (e.g. `monthly_rent_krw` without `rent_months` and `homeless_householder: true`), ignored arguments (`add_days` in `dday`), and exemption assumptions (`korea_capital_gains_tax` `exemption_assumed`, `residence_requirement_required`, `residence_requirement_met`).
 - **Dates and counting** — `korea_holidays`, `korea_date_calc` (`business_days` with `end_date`, and `dday.business_days`), and GF `business_days` all count both end dates and return `inclusive: true` / `counting: "both_endpoints_included"`. `korea_date_calc` `business_days` with `add_days` returns `result_date` instead; `korea_holidays` and `korea_date_calc` exclude Korean public holidays, GF excludes weekends only. `korea_holidays` `total_days` and `korea_date_calc` `calendar_days`/`total_days` now all count both end dates.
 - **Companion GF** — Responses use `status` (`ok`, `valid_format`, `invalid_format`, `unsupported_country`, `not_applicable`), `valid_format`, `data_version`, and `disclaimer`. Validators also mask the input (`masked`); GF has no `receipt` or `source_page`. An invalid value is a normal result with `valid_format: false` and a `reason`, not a tool error; `hint` explains the usual fix (e.g. convert national numbers to E.164, extract the bare address from `Name <a@b.com>`). `country_code` accepts ISO alpha-2 and alpha-3 and maps `UK` to `GB` in `country_facts` and `postal_format_validate` (IBAN reports `UK` as unsupported with a hint to use `GB`). `business_days` has no `valid_format` and returns `business_days_inclusive` (with `inclusive: true`, `counting`, `excludes`) or `result_date` (with `excludes`).
 
-## Cross-tool cautions (live v0.8.1 / GF v0.1.7, re-measured 2026-12-22)
+## Cross-tool cautions (measured on v0.8.1 / GF v0.1.7, 2026-12-22)
 
-These are live behaviors measured on 2026-12-22 against v0.8.1 and GF v0.1.7. Read them before summarizing a result for a user. The v0.8.1 P0/P1/P2 fixes from `docs/v0.8.1-ai-audit-proposal.md` are live; the items below are the remaining conventions and caveats to state.
+These are behaviors measured on 2026-12-22 against v0.8.1 and GF v0.1.7. Read them before summarizing a result for a user. The v0.8.1 P0/P1/P2 fixes from `docs/v0.8.1-ai-audit-proposal.md` are live; the items below are the remaining conventions and caveats to state.
 
 - **Business days are now inclusive everywhere** — For 2026-12-21 to 2026-12-31, `korea_holidays` returns `business_days: 8`, `korea_date_calc` `mode: "business_days"` with `end_date` returns `8` (its `note` says `시작일·종료일 모두 포함해 셉니다`), `korea_date_calc` `dday.business_days` returns `8`, and GF `business_days` returns `9` (weekends only; public holidays not excluded). All four return `inclusive: true` and `counting: "both_endpoints_included"`. `korea_date_calc` `business_days` with `add_days` returns `result_date` (no count). Say whether Korean holidays were excluded.
 - **`korea_year_end_settlement`** — `children_9plus` is capped at `dependents - 1` (dependents includes the employee): `{dependents: 1, children_9plus: 1}` returns `children_9plus: 0`, `children_9plus_input: 1`, and a warning. `monthly_rent_krw` produces a rent credit only with `rent_months` and `homeless_householder: true` (40000000 + rent 500000 × 12 + homeless → `rent_credit_krw: 1020000`); otherwise `rent_credit_krw` is 0 and a warning says so.
@@ -160,7 +160,7 @@ Limits: KRW amount arguments are capped at 1,000,000,000,000,000 (10^15) and tex
 ## Notes and limitations
 
 - **Input validation** — Tool schemas declare `minimum`, `maximum`, and `default` where applicable. Out-of-range arguments, unknown enum values, and nonexistent dates (for example 2027-02-30) are rejected with an error message that includes the allowed values and an example valid call. Common formatting variants (full-width digits, `₩`/`KRW`, underscores in numbers, a leading `+`, yes/y/1 booleans, Korean dates, comma-separated interests) are normalized.
-- **`korea_deadlines`, `korea_benefit_match`, `korea_deadline_digest`** — Deadline and benefit lists come from the curated data at https://tlschs10038.github.io/ (feed last verified 2026-12-20). Always re-check the deadline, amount, and eligibility at the original source URL before applying. `korea_deadlines` returns a plain list sorted by nearest deadline; `korea_benefit_match` is keyword-based candidate matching, not an eligibility determination. `korea_deadline_digest` covers a 1–90 day window (default 30) and groups results into `closing_within_7d`, `closing_8_to_14d`, `closing_15_to_30d`, `closing_31_to_90d`, and `rolling_no_deadline`.
+- **`korea_deadlines`, `korea_benefit_match`, `korea_deadline_digest`** — Deadline and benefit lists come from the curated data at https://tlschs10038.github.io/ (feed last verified 2026-12-24). Always re-check the deadline, amount, and eligibility at the original source URL before applying. `korea_deadlines` returns a plain list sorted by nearest deadline; `korea_benefit_match` is keyword-based candidate matching, not an eligibility determination. `korea_deadline_digest` covers a 1–90 day window (default 30) and groups results into `closing_within_7d`, `closing_8_to_14d`, `closing_15_to_30d`, `closing_31_to_90d`, and `rolling_no_deadline`.
 - **`korea_net_salary`** — Annualized simulation, not the Korean simplified withholding tax table (간이세액표); actual withholding may differ.
 - **`korea_income_tax`** — Simplified estimate that does not include special deductions (credit card, medical, pension savings, etc.). If `prepaid_tax_krw` is omitted, `balance_krw` is `null` and is not treated as zero.
 - **`korea_car_tax`** — Private non-commercial passenger car only. Installments in June and December; January prepayment discount is about 4.58%; EV/hydrogen vehicles are a flat 130,000 KRW per year. Check the actual bill on WETAX (위택스).
@@ -199,12 +199,23 @@ Cite a result as a footnote with the tool name, date checked, receipt id, and so
 
 Re-calling with the same input returns the same `id` while the data and rates are unchanged; a different `id` means the result changed. The `id` is a short fingerprint of the result — it encodes no input, and nothing is stored.
 
+## Human handoff: `human_page`
+
+Every tool declares `human_page` (string) in its `outputSchema`, described as: "Link for the human user: share it so they can verify/recalculate on the original page; do not fetch it yourself."
+
+- Every successful result carries `human_page` in `structuredContent` (and in the JSON text): the original page on https://tlschs10038.github.io/ where a person can verify or recalculate the result themselves.
+- The link carries three UTM parameters: `utm_source=mcp`, `utm_medium=ai_agent`, and `utm_campaign=<tool name>`. For example, `korea_net_salary` returns `https://tlschs10038.github.io/calc/salary-net/?utm_source=mcp&utm_medium=ai_agent&utm_campaign=korea_net_salary`.
+- The server's `initialize` instructions ask agents to share the link with the human user and not to fetch or open `human_page` themselves.
+- The companion Global Format Tools server declares `human_page` on all 7 tools as well (for example, `country_facts` returns `https://tlschs10038.github.io/global-format-web/?utm_source=mcp&utm_medium=ai_agent&utm_campaign=country_facts`).
+
+Checked against the live servers on 2026-12-26: `human_page` is declared in 26/26 Korea Tools and 7/7 Global Format Tools `outputSchema` entries, and all 26 Korea Tools calls returned it with the three UTM parameters.
+
 ## Companion MCP: Global Format Tools
 
 A separate free, no-auth MCP server for global format/checksum validation and basic country facts.
 
 - Endpoint: https://global-format-tools.tlschs10038.workers.dev/mcp
-- Version: 0.1.7 (7 tools)
+- Version: 0.1.22 (7 tools)
 - Transport: Streamable HTTP (stateless JSON-RPC 2.0)
 - Root metadata: https://global-format-tools.tlschs10038.workers.dev/
 
@@ -334,7 +345,7 @@ The full page index for AI assistants is https://tlschs10038.github.io/llms.txt.
 
 ## Version history
 
-See [CHANGELOG.md](CHANGELOG.md) for the release notes of Korea Tools (0.3.0–0.8.1) and the companion Global Format Tools (0.1.7).
+See [CHANGELOG.md](CHANGELOG.md) for the release notes of Korea Tools (0.3.0–0.8.1) and the companion Global Format Tools (0.1.7); release notes after those versions are not yet in the changelog.
 
 ## Disclaimer
 
